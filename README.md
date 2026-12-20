@@ -1,45 +1,109 @@
-# CleenFleet | Submission 3 evidence
+# CleenFleet 🚛
 
-**SparkX ’26 · Audience and Market Validation · 18–19 December 2026**
+**Track the Truck. Keep Sri Lanka Clean.**
 
-We asked residents, collection crews and council officers about waste collection and invited them to try our Round 2 Figma prototype. The voluntary Sinhala and English Google Forms survey received **21 responses** from 16 residents, 3 collection workers and 2 council officers.
+CleenFleet helps households in Sri Lanka answer two questions before putting out their waste: **Which bags should go out today? When will the truck arrive?**
 
-## Evidence guide
+The team has built a clickable Figma prototype for residents, collection crews and council staff. It shows how a household could check a collection window, report a missed pickup and follow the council’s response.
 
-| Evidence | What it documents |
-| --- | --- |
-| [Survey summary](evidence/Survey_Summary.pdf) · [Responses](evidence/Survey_Responses.csv) | Collection problems, current practices and preferred features. Respondents could select several problems and features. |
-| [Prototype test results](evidence/Prototype_Test_Results.pdf) | Original Google Forms charts for prototype selection, task completion and ease of use. |
-| [Survey invitation](evidence/WhatsApp_Outreach/Survey_Invitation.png) · [SUC Life group](evidence/WhatsApp_Outreach/SUC_Life_Group.png) | The group had 94 members. We cannot tell how many saw the invitation or responded. Sharing the invitation does not establish council endorsement. |
-| [Field observations](evidence/Field_Observations/) | [Waste storage](evidence/Field_Observations/Waste_Storage.jpeg), [sorting guidance](evidence/Field_Observations/Sorting_Sign.jpeg) and [collection work](evidence/Field_Observations/Collection_Crew.jpeg). The photos provide context but cannot establish why waste accumulated. |
-| [Peer feedback](evidence/Peer_Feedback/) | Comments on [screen clarity](evidence/Peer_Feedback/Screen_Clarity.png), [issue categories](evidence/Peer_Feedback/Issue_Categories.png), [calendar reminders](evidence/Peer_Feedback/Calendar_Reminders.png) and [tracking costs](evidence/Peer_Feedback/Tracking_Cost.png). We considered these separately from the survey. |
-| [Cost sources](evidence/Cost_Sources/) | Screenshots supporting the proposed four-week pilot budget. |
+[Prototype walkthrough](docs/submission_2/walkthrough/Links.md) · [Design rationale](docs/submission_2/SparkX26_S2_CleenFleet.pdf) · [Validation results](docs/submission_3/README.md)
 
-## What we learned
+## Why schedules come first
 
-Among 16 residents, 14 selected schedules, 13 selected arrival alerts and 10 selected live tracking. We plan to show the waste type and pickup window first, with the map one tap away.
+Residents who rely on the truck horn can miss it indoors. A fixed timetable helps them plan, but it cannot tell them when a truck is running late.
 
-### Self-reported task results
+In our December survey, **14 of 16 residents** said they had missed the truck at least once in a typical month. When asked which features would help, residents could choose more than one.
 
-| Task | Without help | With help | Could not open or did not try |
-| --- | ---: | ---: | ---: |
-| Resident · Find the next collection time and truck location | 9 | 4 | 2 |
-| Driver · Find the next stop and record the outcome | 1 | 2 | 0 |
-| Council admin · Find a missed collection report and check route status | 0 | 2 | 0 |
+| Feature | Residents who selected it |
+| --- | ---: |
+| Collection schedules | 14 of 16 |
+| Arrival alerts | 13 of 16 |
+| Live truck location | 10 of 16 |
 
-One resident skipped the task question. Of the 15 who answered, **9 (60%)** reported completing it unaided. The proposed pilot target is 80%. We will retest direct schedule access, simpler stop controls and a clearer list of missed pickups.
+Based on these responses, we plan to put today’s waste type and pickup window on the first screen, with the map one tap away.
 
-The sample was small and self-selected. One respondent reported using a demo role. These results cannot establish repeat use or performance on a live collection route.
+## How a pickup would work
 
-## Pilot cost assumptions
+| User | Before and during collection | If a pickup is missed |
+| --- | --- | --- |
+| Resident | Check which waste to prepare, see the truck’s latest location and receive arrival or delay alerts. | Send a photo and location, then track the report by ID. |
+| Truck driver | Follow the assigned route and record stops while parked. | Record why a stop was missed and save the update offline if necessary. |
+| Council supervisor | Publish schedules and monitor route progress. | Review the report, assign a crew and confirm collection before closing it. |
 
-- [HostingCub](evidence/Cost_Sources/HostingCub_Stellar_Annual.png) lists LKR 7,500 per year. LKR 625 is the monthly equivalent. The annual plan may require the full amount upfront.
-- [Dialog](evidence/Cost_Sources/Dialog_30_Days.png) lists 30-day plans at LKR 515 and LKR 915. We rounded the driver data allowance to LKR 500–1,000.
-- [PrintNow](evidence/Cost_Sources/PrintNow_A4.png) lists a daytime base price of LKR 10 per black-and-white A4 page. The estimate for 50 notices is LKR 500 before extra fees.
+### When the signal drops
+
+The proposed system would keep the last saved schedule visible and hide the arrival estimate when location data becomes outdated. Drivers could use the saved route and sync updates after reconnecting. Location sharing would require driver consent and council approval and would run only during active routes.
 
 ## Concept videos
 
-[Missed truck and arrival alerts](evidence/concept-demos/Missed_Truck.mp4) · [Wheelchair accessibility](evidence/concept-demos/Wheelchair_Accessibility.mp4)
+- [Missed truck and arrival alerts](docs/submission_3/evidence/concept-demos/Missed_Truck.mp4) — A resident misses the horn, then uses an advance alert to prepare for the next pickup.
+- [Wheelchair accessibility and missed pickup reporting](docs/submission_3/evidence/concept-demos/Wheelchair_Accessibility.mp4) — A wheelchair user reports waste blocking a path and receives an update when the crew clears it.
 
-These AI-assisted videos illustrate the proposed service. We excluded them from the field evidence and test results.
+These AI-assisted videos illustrate proposed workflows. They do not document a field trial.
 
+## Prototype testing
+
+On 18–19 December 2026, 16 residents, three collection workers and two council officers responded to our voluntary Sinhala and English survey. Participants reported how they completed tasks in the Round 2 Figma prototype.
+
+| Task | Without help | With help | Could not open or did not try |
+| --- | ---: | ---: | ---: |
+| Resident — Find the next pickup time and truck location | 9 | 4 | 2 |
+| Driver — Find the next stop and record the outcome | 1 | 2 | 0 |
+| Council admin — Find a missed pickup report and check route status | 0 | 2 | 0 |
+
+One resident skipped the task question. Of the 15 who answered, **9 (60%)** reported completing the task without help. Two drivers and both council officers needed assistance. We plan to retest a direct schedule link, simpler stop controls and a clearer list of missed pickups.
+
+The sample was small and self-selected. One respondent used a demo role. The results describe reported experiences and cannot establish repeat use or performance on a live route.
+
+[Survey charts](docs/submission_3/evidence/Survey_Summary.pdf) · [Prototype test results](docs/submission_3/evidence/Prototype_Test_Results.pdf) · [Peer feedback](docs/submission_3/evidence/Peer_Feedback/)
+
+## Proposed pilot
+
+We propose a four-week pilot with **30–50 volunteer households, one collection crew and one council supervisor**. Colombo was our initial area of interest. The pilot route remains unconfirmed and depends on local authority approval.
+
+| Measure | Pilot target | How we would check it |
+| --- | --- | --- |
+| Unaided task completion | At least 80% in week one | Observe residents finding their next pickup and truck location. |
+| Repeat use | At least 50% of initial users return by the second pickup | Compare anonymous return codes. |
+| Missed pickups | 20% fewer than in the previous four weeks | Compare weekly diaries from the same households. |
+| Report review | At least 80% reviewed within 24 hours | Compare submission and first-review timestamps. |
+
+We would test hosting capacity and mobile data usage before deployment. If funding is limited, we would prioritise schedules and reporting over continuous tracking.
+
+## Project status and submissions
+
+| SparkX ’26 stage | Progress | Materials |
+| --- | --- | --- |
+| Round 1 · Problem and proposal | Proposal completed | [Project proposal](docs/submission_1/) |
+| Round 2 · Interface design | Three clickable Figma interfaces completed | [Design files](docs/submission_2/prototype-export/) · [Walkthrough](docs/submission_2/walkthrough/Links.md) |
+| Round 3 · Audience and market validation | Survey and task results documented | [Submission folder](docs/submission_3/) · [Evidence guide](docs/submission_3/README.md) |
+| Live pilot | Proposed, pending approval | [Pilot cost sources](docs/submission_3/evidence/Cost_Sources/) |
+
+## Proposed architecture
+
+The resident and driver interfaces and the council dashboard would share a backend for schedules, route updates and reports. Any simulated truck positions used in demonstrations should be clearly labelled.
+
+| Component | Proposed technology | Purpose |
+| --- | --- | --- |
+| Web interfaces | React and Vite | Build the resident, driver and council views. |
+| Backend | Node.js and Express | Process route updates, schedules and missed pickup reports. |
+| Storage | MySQL | Store routes, stops, assignments and report history. |
+| Maps | Leaflet and OpenStreetMap | Show routes and the latest available truck location. |
+| Live updates | Socket.IO | Deliver changes in route progress and delays. |
+
+## Team CleenFleet
+
+**SparkX ’26 · Inter-University Ideathon and Prototype Challenge**
+
+- Tharuka Samarakoon — Team lead
+- Induwara Ashinsana
+- Hasitha Eranga
+- Kalindu Sankalpa
+
+## AI disclosure
+
+The team collected the survey responses. Google Gemini, Claude and ChatGPT assisted with interface ideas, survey analysis, writing and layout. We also used AI tools to create the concept demonstrations.
+
+## License
+
+The team has not yet specified a project license. Third-party materials remain subject to their respective terms.
