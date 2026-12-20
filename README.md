@@ -1,133 +1,45 @@
+# CleenFleet | Submission 3 evidence
 
-# CleenFleet 🚛
-### Track the Truck. Keep Sri Lanka Clean.
+**SparkX ’26 · Audience and Market Validation · 18–19 December 2026**
 
-CleenFleet is a smart waste collection and garbage truck tracking system designed to improve waste collection services in Sri Lanka.
+We asked residents, collection crews and council officers about waste collection and invited them to try our Round 2 Figma prototype. The voluntary Sinhala and English Google Forms survey received **21 responses** from 16 residents, 3 collection workers and 2 council officers.
 
-Our goal is to help residents know when garbage collection trucks are expected to arrive, reduce uncertainty around collection schedules, and improve communication between residents and waste collection authorities.
+## Evidence guide
 
-## 🌍 Project Overview
+| Evidence | What it documents |
+| --- | --- |
+| [Survey summary](evidence/Survey_Summary.pdf) · [Responses](evidence/Survey_Responses.csv) | Collection problems, current practices and preferred features. Respondents could select several problems and features. |
+| [Prototype test results](evidence/Prototype_Test_Results.pdf) | Original Google Forms charts for prototype selection, task completion and ease of use. |
+| [Survey invitation](evidence/WhatsApp_Outreach/Survey_Invitation.png) · [SUC Life group](evidence/WhatsApp_Outreach/SUC_Life_Group.png) | The group had 94 members. We cannot tell how many saw the invitation or responded. Sharing the invitation does not establish council endorsement. |
+| [Field observations](evidence/Field_Observations/) | [Waste storage](evidence/Field_Observations/Waste_Storage.jpeg), [sorting guidance](evidence/Field_Observations/Sorting_Sign.jpeg) and [collection work](evidence/Field_Observations/Collection_Crew.jpeg). The photos provide context but cannot establish why waste accumulated. |
+| [Peer feedback](evidence/Peer_Feedback/) | Comments on [screen clarity](evidence/Peer_Feedback/Screen_Clarity.png), [issue categories](evidence/Peer_Feedback/Issue_Categories.png), [calendar reminders](evidence/Peer_Feedback/Calendar_Reminders.png) and [tracking costs](evidence/Peer_Feedback/Tracking_Cost.png). We considered these separately from the survey. |
+| [Cost sources](evidence/Cost_Sources/) | Screenshots supporting the proposed four-week pilot budget. |
 
-In many communities, residents do not receive reliable information about garbage collection times. This creates inconvenience, missed collections, and difficulties in managing household waste.
+## What we learned
 
-CleenFleet aims to address this problem through a digital platform that connects residents, garbage truck drivers, and waste management administrators.
+Among 16 residents, 14 selected schedules, 13 selected arrival alerts and 10 selected live tracking. We plan to show the waste type and pickup window first, with the map one tap away.
 
-**Initial Target Area:** Colombo, Sri Lanka
+### Self-reported task results
 
-## 🎯 Problem Statement
+| Task | Without help | With help | Could not open or did not try |
+| --- | ---: | ---: | ---: |
+| Resident · Find the next collection time and truck location | 9 | 4 | 2 |
+| Driver · Find the next stop and record the outcome | 1 | 2 | 0 |
+| Council admin · Find a missed collection report and check route status | 0 | 2 | 0 |
 
-Garbage truck arrival times are unpredictable, and residents often do not know when their garbage will be collected.
+One resident skipped the task question. Of the 15 who answered, **9 (60%)** reported completing it unaided. The proposed pilot target is 80%. We will retest direct schedule access, simpler stop controls and a clearer list of missed pickups.
 
-This lack of communication makes waste disposal difficult and can contribute to poor waste management practices.
+The sample was small and self-selected. One respondent reported using a demo role. These results cannot establish repeat use or performance on a live collection route.
 
-## 💡 Proposed Solution
+## Pilot cost assumptions
 
-CleenFleet proposes a smart platform with truck location tracking, estimated arrival times, collection schedules, and communication features.
+- [HostingCub](evidence/Cost_Sources/HostingCub_Stellar_Annual.png) lists LKR 7,500 per year. LKR 625 is the monthly equivalent. The annual plan may require the full amount upfront.
+- [Dialog](evidence/Cost_Sources/Dialog_30_Days.png) lists 30-day plans at LKR 515 and LKR 915. We rounded the driver data allowance to LKR 500–1,000.
+- [PrintNow](evidence/Cost_Sources/PrintNow_A4.png) lists a daytime base price of LKR 10 per black-and-white A4 page. The estimate for 50 notices is LKR 500 before extra fees.
 
-The platform is designed around three main user groups:
+## Concept videos
 
-- Residents
-- Garbage truck drivers
-- Waste management administrators
+[Missed truck and arrival alerts](evidence/concept-demos/Missed_Truck.mp4) · [Wheelchair accessibility](evidence/concept-demos/Wheelchair_Accessibility.mp4)
 
-## ✨ Key Features
+These AI-assisted videos illustrate the proposed service. We excluded them from the field evidence and test results.
 
-### 1. Live Garbage Truck Tracking
-- View garbage truck locations on a map.
-- Track assigned collection routes.
-- Display the last location update.
-
-### 2. Estimated Time of Arrival (ETA)
-- Show the estimated arrival time of collection trucks.
-- Help residents prepare their waste before collection.
-
-### 3. Collection Schedules
-- View collection dates and times.
-- Receive information about upcoming collections.
-
-### 4. Driver Interface
-- Allow drivers to share their location with permission.
-- View assigned collection routes.
-- Update collection progress.
-
-### 5. Admin Dashboard
-- Manage garbage trucks and driver information.
-- Manage collection schedules.
-- Monitor collection activities.
-
-### 6. Complaints and Missed Collection Reports
-- Report missed garbage collections.
-- Submit complaints or service-related issues.
-- Allow administrators to review reports.
-
-## 🛠️ Proposed Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| React.js | Frontend development |
-| Vite | Development environment |
-| Node.js | Backend runtime |
-| Express.js | Backend framework |
-| MySQL | Database |
-| Leaflet | Interactive maps |
-| OpenStreetMap | Map data |
-| Socket.IO | Real-time communication |
-
-*The technology stack is proposed and may be refined during development.*
-
-## 🏗️ System Architecture
-
-The proposed system consists of:
-
-1. Resident Interface – Access schedules, truck locations and reporting features.
-2. Driver Interface – Share location and update collection progress.
-3. Admin Dashboard – Manage trucks, drivers, schedules and reports.
-4. Backend Server – Process requests and manage system data.
-5. Database – Store user, truck, schedule and complaint information.
-
-## 📍 Initial Implementation Scope
-
-- Initial target area: Colombo, Sri Lanka.
-- Focus: Garbage truck tracking and collection-time awareness.
-- Platform: Web-based prototype.
-- Location tracking: GPS-based tracking is proposed, subject to driver consent and operational permission.
-
-**Prototype note:** During early development, simulated truck locations may be used for demonstration. Simulated locations will be clearly identified and will not be presented as real-time GPS data.
-
-## 👥 Team
-
-**Team Name:** CleenFleet  
-**Team Size:** 4 Members  
-**Competition:** SparkX '26 – Inter-University Ideathon and Prototype Challenge
-
-## 🚀 Project Status
-
-Currently in the proposal and planning stage.
-
-| Stage | Status |
-|---|---|
-| Problem Identification | Completed |
-| Project Proposal | In Progress |
-| UI/UX Design | Upcoming |
-| Audience & Market Validation | Upcoming |
-| Working Prototype | Upcoming |
-
-## 🔮 Future Improvements
-
-- Mobile application support.
-- Smart route optimization.
-- Collection performance analytics.
-- Notifications for upcoming truck arrivals.
-- Expansion to additional areas across Sri Lanka.
-
-## 🤖 AI Tool Disclosure
-
-AI tools may be used to support brainstorming, documentation, debugging and development. All team members are responsible for understanding, reviewing, testing and validating the submitted work.
-
-## 📄 License
-
-This project is developed for the SparkX '26 competition. Licensing and third-party acknowledgements will be added as the project develops.
-
----
-
-**CleenFleet – Track the Truck. Keep Sri Lanka Clean.** 🇱🇰
