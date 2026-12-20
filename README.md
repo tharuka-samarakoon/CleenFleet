@@ -1,14 +1,27 @@
-# CleenFleet 🚛
+![CleenFleet — Track the Truck. Keep Sri Lanka Clean.](assets/cleenfleet-banner.png)
 
-**Track the Truck. Keep Sri Lanka Clean.**
+<p align="center"><strong>SparkX ’26 &nbsp; · &nbsp; Sri Lanka &nbsp; · &nbsp; Interactive Figma prototype</strong></p>
 
-CleenFleet helps households in Sri Lanka answer two questions before putting out their waste: **Which bags should go out today? When will the truck arrive?**
+<p align="center">
+  <a href="https://www.figma.com/proto/N035zglXDjXB3iKipJppuf/Untitled?page-id=5%3A2&node-id=5-4"><b>Resident app</b></a> &nbsp; · &nbsp;
+  <a href="https://www.figma.com/proto/yrHusvvfoxzgd2U7wy8IXX/Untitled?page-id=5%3A3&node-id=21-13"><b>Truck driver app</b></a> &nbsp; · &nbsp;
+  <a href="https://www.figma.com/proto/LXb6KZffcgbC3Ig9MAd8Ez/Untitled?page-id=4%3A3&node-id=6-197"><b>Council dashboard</b></a>
+</p>
 
-The team has built a clickable Figma prototype for residents, collection crews and council staff. It shows how a household could check a collection window, report a missed pickup and follow the council’s response.
+**Which bags go out today? When will the truck arrive?** CleenFleet helps Sri Lankan households plan for collection. If the truck passes without collecting their waste, residents can report the missed pickup and follow the council’s response.
 
-[Prototype walkthrough](docs/submission_2/walkthrough/Links.md) · [Design rationale](docs/submission_2/SparkX26_S2_CleenFleet.pdf) · [Validation results](docs/submission_3/README.md)
+[Watch the walkthrough](https://drive.google.com/drive/folders/1LE3JVSAYFGznmORhDx7A9B5cyOttziJq?usp=sharing) · [Design rationale](docs/submission_2/SparkX26_S2_CleenFleet.pdf) · [Validation evidence](docs/submission_3/README.md)
 
-## Why schedules come first
+## 🎬 Today vs. future
+
+| AI-generated concept demo | What changes with CleenFleet |
+| --- | --- |
+| [Missed truck](docs/submission_3/evidence/concept-demos/Missed_Truck.mp4) | A resident misses the horn indoors. An advance alert gives them time to prepare for the next collection. |
+| [Wheelchair accessibility](docs/submission_3/evidence/concept-demos/Wheelchair_Accessibility.mp4) | A wheelchair user reports waste blocking a path and gets an update when the crew clears it. |
+
+These videos illustrate the proposed service. A live route pilot would require local authority approval.
+
+## 📅 Why schedules come first
 
 Residents who rely on the truck horn can miss it indoors. A fixed timetable helps them plan, but it cannot tell them when a truck is running late.
 
@@ -22,7 +35,7 @@ In our December survey, **14 of 16 residents** said they had missed the truck at
 
 Based on these responses, we plan to put today’s waste type and pickup window on the first screen, with the map one tap away.
 
-## How a pickup would work
+## 🚛 How a pickup would work
 
 | User | Before and during collection | If a pickup is missed |
 | --- | --- | --- |
@@ -34,14 +47,7 @@ Based on these responses, we plan to put today’s waste type and pickup window 
 
 The proposed system would keep the last saved schedule visible and hide the arrival estimate when location data becomes outdated. Drivers could use the saved route and sync updates after reconnecting. Location sharing would require driver consent and council approval and would run only during active routes.
 
-## Concept videos
-
-- [Missed truck and arrival alerts](docs/submission_3/evidence/concept-demos/Missed_Truck.mp4) — A resident misses the horn, then uses an advance alert to prepare for the next pickup.
-- [Wheelchair accessibility and missed pickup reporting](docs/submission_3/evidence/concept-demos/Wheelchair_Accessibility.mp4) — A wheelchair user reports waste blocking a path and receives an update when the crew clears it.
-
-These AI-assisted videos illustrate proposed workflows. They do not document a field trial.
-
-## Prototype testing
+## 📊 Prototype testing
 
 On 18–19 December 2026, 16 residents, three collection workers and two council officers responded to our voluntary Sinhala and English survey. Participants reported how they completed tasks in the Round 2 Figma prototype.
 
@@ -57,7 +63,7 @@ The sample was small and self-selected. One respondent used a demo role. The res
 
 [Survey charts](docs/submission_3/evidence/Survey_Summary.pdf) · [Prototype test results](docs/submission_3/evidence/Prototype_Test_Results.pdf) · [Peer feedback](docs/submission_3/evidence/Peer_Feedback/)
 
-## Proposed pilot
+## 🎯 Proposed pilot
 
 We propose a four-week pilot with **30–50 volunteer households, one collection crew and one council supervisor**. Colombo was our initial area of interest. The pilot route remains unconfirmed and depends on local authority approval.
 
@@ -70,7 +76,7 @@ We propose a four-week pilot with **30–50 volunteer households, one collection
 
 We would test hosting capacity and mobile data usage before deployment. If funding is limited, we would prioritise schedules and reporting over continuous tracking.
 
-## Project status and submissions
+## 📂 Project milestones and submissions
 
 | SparkX ’26 stage | Progress | Materials |
 | --- | --- | --- |
@@ -79,7 +85,9 @@ We would test hosting capacity and mobile data usage before deployment. If fundi
 | Round 3 · Audience and market validation | Survey and task results documented | [Submission folder](docs/submission_3/) · [Evidence guide](docs/submission_3/README.md) |
 | Live pilot | Proposed, pending approval | [Pilot cost sources](docs/submission_3/evidence/Cost_Sources/) |
 
-## Proposed architecture
+<details>
+<summary><strong>Proposed architecture and technology stack</strong></summary>
+
 
 The resident and driver interfaces and the council dashboard would share a backend for schedules, route updates and reports. Any simulated truck positions used in demonstrations should be clearly labelled.
 
@@ -91,7 +99,9 @@ The resident and driver interfaces and the council dashboard would share a backe
 | Maps | Leaflet and OpenStreetMap | Show routes and the latest available truck location. |
 | Live updates | Socket.IO | Deliver changes in route progress and delays. |
 
-## Team CleenFleet
+</details>
+
+## 👥 Team CleenFleet
 
 **SparkX ’26 · Inter-University Ideathon and Prototype Challenge**
 
@@ -100,10 +110,13 @@ The resident and driver interfaces and the council dashboard would share a backe
 - Hasitha Eranga
 - Kalindu Sankalpa
 
-## AI disclosure
+---
 
-The team collected the survey responses. Google Gemini, Claude and ChatGPT assisted with interface ideas, survey analysis, writing and layout. We also used AI tools to create the concept demonstrations.
+### AI disclosure
 
-## License
+The team collected the survey responses. Google Gemini, Claude and ChatGPT assisted with interface ideas, survey analysis, writing and layout. We also used AI tools to create the concept demonstrations and README banner.
+
+### License
 
 The team has not yet specified a project license. Third-party materials remain subject to their respective terms.
+
