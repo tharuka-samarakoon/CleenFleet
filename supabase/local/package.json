@@ -1,0 +1,9 @@
+{
+  "name": "@cleenfleet/local-supabase",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "start": "node server.mjs", "reset": "node server.mjs --reset", "test": "node --test" },
+  "dependencies": { "@electric-sql/pglite": "^0.6.4", "@electric-sql/pglite-postgis": "^0.3.4", "ws": "^8.18.0" },
+  "devDependencies": { "@supabase/supabase-js": "^2.121.0" }
+}

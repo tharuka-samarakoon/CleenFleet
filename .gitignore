@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.local
+.expo/
+.next/
+dist/
+supabase/local/.data/
+*.log
+*.tsbuildinfo
+expo-env.d.ts
+/apps/*/android/
+/apps/*/ios/
+
+.env.*
+!.env.example

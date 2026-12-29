@@ -1,0 +1,19 @@
+{
+  "name": "cleenfleet",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "supabase/local"
+  ],
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "db": "npm start -w @cleenfleet/local-supabase",
+    "db:reset": "npm run reset -w @cleenfleet/local-supabase",
+    "resident": "npm start -w resident-app",
+    "driver": "npm start -w driver-app",
+    "admin": "node scripts/admin.mjs",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test -w @cleenfleet/local-supabase"
+  }
+}

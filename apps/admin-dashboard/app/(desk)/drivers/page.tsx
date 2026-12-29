@@ -1,0 +1,38 @@
+'use client'
+import { must } from '@cleenfleet/shared'
+import { ArrowRight, CalendarDays, CircleCheck, Clock, KeyRound, MapPin, Phone, Plus, Truck, Users } from 'lucide-react'
+import Link from 'next/link'
+import { useState } from 'react'
+import { PasswordDialog } from '@/lib/alert'
+import { dutyOf, loadCrew } from '@/lib/crew'
+import { db, people, useLive } from '@/lib/db'
+import { useDesk } from '@/lib/desk'
+import { at, pct, shift, span, WASTE, type Stats } from '@/lib/types'
+import { Btn, done, Fact, Face, Field, FormDialog, Kpi, Loading, Menu, Nothing, Person, Search, Switch, Tag, toast, Top, useAct, wardItems } from '@/lib/ui'
+
+export default function Drivers() {
+  const { council, fleet, wards, canEdit } = useDesk(), [q, setQ] = useState(''), [ward, setWard] = useState(''), [state, setState] = useState(''), [pick, setPick] = useState(''), [add, setAdd] = useState(false), [pass, setPass] = useState(false), [busy, act] = useAct()
+  const { data, error, reload } = useLive(`drivers-${fleet.length}`, async () => { const [book, stats] = await Promise.all([loadCrew(fleet), must<Stats>(db.rpc('council_stats', { p_days: 30 }))]); return { ...book, stats: stats.drivers } }, ['trips', 'driver_checks'])
+  if (!data) return <Loading error={error} />
+  const all = data.drivers, list = all.filter((d) => (!q || `${d.name} ${d.code}`.toLowerCase().includes(q.toLowerCase())) && (!ward || d.route?.ward === ward) && (!state || dutyOf(d)[0] === state)), d = list.find((x) => x.id === pick) ?? list[0], s = d && data.stats.find((x) => x.id === d.id)
+  const on = all.filter((x) => x.route?.status === 'active'), away = all.filter((x) => x.on_leave), sum = (k: 'on_time' | 'shifts') => data.stats.reduce((n, x) => n + x[k], 0), trip = d && data.trips.find((t) => t.driver_id === d.id)
+  const flip = (p: { on_leave?: boolean; active?: boolean }) => act('flip', async () => { await done(db.from('drivers').update(p).eq('id', d.id)); await reload(); toast('Driver saved', d.name) })
+  return <>
+    <Top over="People" title="Drivers & assignments" sub={`${all.length} drivers · ${council.name}`}><Search label="Search name or driver ID" value={q} set={setQ} />{canEdit && <Btn icon={Plus} onClick={() => setAdd(true)}>Add driver</Btn>}</Top>
+    <div className="body">
+      <div className="kpis"><Kpi label="Drivers" value={all.length} note={`Across ${wards.length} wards`} icon={Users} noteTone="accent" /><Kpi label="On shift now" value={on.length} note={on.map((x) => x.name.split(' ')[0]).join(', ') || 'Nobody yet'} icon={Clock} tone="green" /><Kpi label="On leave" value={away.length} note={away.map((x) => x.name).join(', ') || 'Nobody'} icon={CalendarDays} tone="amber" /><Kpi label="Started on time" value={pct(sum('on_time'), sum('shifts'))} note="Last 30 days" icon={CircleCheck} tone="green" /></div>
+      <div className="cols c400">
+        <section className="card under"><div className="row wrap" style={{ gap: 10 }}><Menu left label="Ward" items={wardItems(wards)} value={ward} set={setWard} /><Menu left label="Status" items={[{ id: '', name: 'Status: All' }, ...['On shift', 'Due today', 'Off duty', 'Available', 'On leave'].map((n) => ({ id: n, name: n }))]} value={state} set={setState} /><span className="muted" style={{ marginLeft: 'auto' }}>Showing {list.length} of {all.length}</span></div>
+          {list.length ? <div className="grid"><table><thead><tr>{['Driver', 'Truck', 'Route', 'Status'].map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{list.map((x) => { const [n, t] = dutyOf(x); return <tr key={x.id} className={`pick ${x === d ? 'on' : ''}`} onClick={() => setPick(x.id)}><td><button onClick={() => setPick(x.id)} aria-label={`Show ${x.name}`}><Person name={x.name} sub={x.code} photo={x.photo} /></button></td><td className="muted">{x.route?.truck ?? '—'}</td><td className="muted">{x.route?.code ?? '—'}</td><td><Tag tone={t}>{n}</Tag></td></tr> })}</tbody></table></div> : <Nothing icon={Users} title="No drivers match" />}</section>
+        {d && s && <section className="card under"><div className="row"><Face size="l" name={d.name} photo={d.photo} /><span className="stack" style={{ gap: 3 }}><h3>{d.name}</h3><small>{d.code} · {d.licence}</small><Tag tone={dutyOf(d)[1]}>{dutyOf(d)[0]}{d.route?.status === 'active' && d.route.started_at ? ` · ${span(Date.now() - new Date(d.route.started_at).getTime())}` : ''}</Tag></span></div>
+          <div className="facts"><Fact icon={Truck} label="Truck">{d.route?.truck ? `${d.route.truck}${d.route.waste ? ` · ${WASTE[d.route.waste][1]}` : ''}` : 'Not assigned'}</Fact><Fact icon={MapPin} label="Assigned area">{d.route ? `${d.route.area} · ${d.route.ward}` : 'Not assigned'}</Fact><Fact icon={Clock} label="Today’s route">{d.route ? `${d.route.code} · ${shift(d.route.start_time, d.route.end_time)}${d.route.trip_id ? ` · ${d.route.collected + d.route.missed} of ${d.route.total} stops` : ''}` : '–'}</Fact><Fact icon={Phone} label="Contact">{d.phone ? <a href={`tel:${d.phone.replace(/\s/g, '')}`}>{d.phone}</a> : 'No number saved'}</Fact></div>
+          <div className="stats3"><span><b>{s.shifts}</b><small>Shifts</small></span><span><b>{pct(s.on_time, s.shifts)}</b><small>On time</small></span><span><b>{s.weight.toFixed(0)} t</b><small>Collected</small></span></div>
+          <div className="card" style={{ padding: 14, gap: 10, background: 'var(--quiet)', boxShadow: 'none' }}><div className="row between"><span className="cap t-accent">Today’s checks</span>{d.check && <small>{at(d.check.created_at)}</small>}</div><div className="row wrap" style={{ gap: 8 }}>{d.check ? <><Tag tone="green">{d.check.method === 'fingerprint' ? 'Fingerprint' : 'Password'}</Tag><Tag tone={d.check.status === 'passed' ? 'green' : d.check.status === 'failed' ? 'red' : 'amber'}>{d.check.status === 'passed' ? 'Photo accepted' : d.check.status === 'failed' ? 'Photo rejected' : 'Photo to review'}</Tag></> : <Tag>Not signed in today</Tag>}{trip && <Tag tone="green">Crew {trip.crew.length}</Tag>}</div><Link className="go" href="/checks">View verification log<ArrowRight /></Link></div>
+          {canEdit && <><div className="row between"><span><b>On leave</b><small>Cannot be given a route</small></span><Switch label="On leave" on={d.on_leave} disabled={busy !== '' || Boolean(d.route)} set={(v) => flip({ on_leave: v })} /></div><div className="row between"><span><b>Account active</b><small>Off means no new shifts</small></span><Switch label="Account active" on={d.active} disabled={busy !== '' || d.route?.status === 'active'} set={(v) => flip({ active: v })} /></div><button className="go" onClick={() => setPass(true)}><KeyRound />Set a new password</button></>}
+          <div className="foot"><Btn kind="plain" href={d.route ? `/assignments?route=${d.route.route_id}` : '/assignments'}>{d.route ? 'Reassign' : 'Assign'}</Btn><Btn className="fill" icon={CalendarDays} href="/schedules">View schedule</Btn></div></section>}
+      </div>
+    </div>
+    {pass && d && <PasswordDialog code={d.code} close={() => setPass(false)} />}
+    {add && <FormDialog title="Add driver" text="The driver logs in to the driver app with this ID and password." ok="Add driver" close={() => setAdd(false)} save={async (f) => { await people({ action: 'driver', ...f }); await reload(); toast('Driver added', `${f.name} can log in now`) }}><Field label="Full name" name="name" placeholder="e.g. Saman Fernando" required maxLength={80} /><Field label="Employee ID" name="code" placeholder="e.g. DR-241" required pattern="[A-Za-z0-9\-]{3,12}" /><Field label="Mobile number" name="phone" type="tel" placeholder="e.g. 071 234 5678" maxLength={20} /><Field label="First password" name="password" required minLength={8} autoComplete="off" /></FormDialog>}
+  </>
+}

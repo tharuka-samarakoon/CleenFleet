@@ -1,6 +1,6 @@
 ![CleenFleet — Track the Truck. Keep Sri Lanka Clean.](assets/cleenfleet-banner.png)
 
-<p align="center"><strong>SparkX ’26 &nbsp; · &nbsp; Sri Lanka &nbsp; · &nbsp; Interactive Figma prototype</strong></p>
+<p align="center"><strong>SparkX ’26 &nbsp; · &nbsp; Sri Lanka &nbsp; · &nbsp; Working prototype</strong></p>
 
 <p align="center">
   <a href="https://www.figma.com/proto/N035zglXDjXB3iKipJppuf/Untitled?page-id=5%3A2&node-id=5-4"><b>Resident app</b></a> &nbsp; · &nbsp;
@@ -11,6 +11,14 @@
 **Which bags go out today? When will the truck arrive?** CleenFleet helps Sri Lankan households plan for collection. If the truck passes without collecting their waste, residents can report the missed pickup and follow the council’s response.
 
 [Watch the walkthrough](https://drive.google.com/drive/folders/1LE3JVSAYFGznmORhDx7A9B5cyOttziJq?usp=sharing) · [Design rationale](docs/submission_2/SparkX26_S2_CleenFleet.pdf) · [Validation evidence](docs/submission_3/README.md)
+
+## 🛠️ Working version (in development)
+
+The resident app, driver app and council website now run on one database. Start all three with `npm install` and `npm run demo`. [Setup and architecture](docs/SETUP.md) · [Limitations](docs/submission_4/LIMITATIONS.md)
+
+Use the generated password described in the setup guide. For a demo, start a route in the driver app, enable Demo GPS, and follow the truck from the resident app. Use the council dashboard to review reports.
+
+**Round 4 AI disclosure.** Claude assisted with prototype development. ChatGPT helped prepare the repository, replace fixed local credentials and document setup and limitations.
 
 ## 🎬 Today vs. future
 

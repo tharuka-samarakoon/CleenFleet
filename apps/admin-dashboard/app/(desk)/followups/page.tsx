@@ -1,0 +1,29 @@
+'use client'
+import { must } from '@cleenfleet/shared'
+import type { Profile } from '@cleenfleet/types'
+import { CalendarPlus, CircleCheck, Clock, Download, RotateCcw, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { db, useLive } from '@/lib/db'
+import { useDesk } from '@/lib/desk'
+import { slotText } from '@/lib/report'
+import { at, day, due, saveCsv, span, WASTE, type Report } from '@/lib/types'
+import { Btn, Kpi, Loading, Menu, Nothing, Search, Seg, Tag, Top, wardItems, wasteItems } from '@/lib/ui'
+
+type Tab = 'wait' | 'set' | 'done'
+export default function Followups() {
+  const { council, reports, wards, wardOf, canEdit } = useDesk(), [tab, setTab] = useState<Tab>('wait'), [q, setQ] = useState(''), [ward, setWard] = useState(''), [waste, setWaste] = useState(''), [sort, setSort] = useState<'due' | 'new'>('due')
+  const { data, error } = useLive('followups', async () => { const [past, people] = await Promise.all([must<Report[]>(db.from('complaints').select('*').eq('status', 'resolved').not('assigned_at', 'is', null).gte('resolved_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('resolved_at', { ascending: false })), must<Pick<Profile, 'id' | 'full_name'>[]>(db.from('profiles').select('id,full_name').eq('role', 'resident'))]); return { past, people } }, ['complaints'])
+  if (!data) return <Loading error={error} />
+  const wait = reports.filter((r) => r.status === 'open' && r.type === 'missed'), set = reports.filter((r) => r.status === 'assigned'), all = { wait, set, done: data.past }, ms = (r: Report) => new Date(r.due_at).getTime() - Date.now(), late = wait.filter((r) => ms(r) < 0), soon = wait.filter((r) => ms(r) >= 0 && ms(r) < 4 * 36e5), took = data.past.map((r) => new Date(r.resolved_at!).getTime() - new Date(r.assigned_at!).getTime())
+  const list = all[tab].filter((r) => (!q || `${r.code} ${r.address}`.toLowerCase().includes(q.toLowerCase())) && (!ward || wardOf(r.route_id) === ward) && (!waste || r.waste === waste)); if (tab !== 'done') list.sort((a, b) => (sort === 'due' ? a.due_at.localeCompare(b.due_at) : b.created_at.localeCompare(a.created_at)))
+  const who = (r: Report) => data.people.find((p) => p.id === r.resident_id)?.full_name, now = wait.filter((r) => new Date(r.created_at).toDateString() === new Date().toDateString()).length, next = [...wait].sort((a, b) => a.due_at.localeCompare(b.due_at))[0]
+  return <>
+    <Top over="Complaints" title="Follow-up collections" sub={`Missed pickups that need a return visit · ${ward || 'All wards'}`}><Btn kind="plain" icon={Download} onClick={() => saveCsv('follow-ups', [['Report', 'Address', 'Ward', 'Waste', 'Reported', 'Due', 'Truck', 'Status'], ...[...wait, ...set, ...data.past].map((r) => [r.code, r.address, wardOf(r.route_id), r.waste && WASTE[r.waste][1], r.created_at, r.due_at, r.crew_truck, r.status])])}>Export</Btn>{canEdit && next && <Btn icon={CalendarPlus} href={`/followups/${next.id}`}>Schedule follow-up</Btn>}</Top>
+    <div className="body">
+      <div className="kpis"><Kpi label="Awaiting follow-up" value={wait.length} note={`${now} reported today`} icon={RotateCcw} noteTone="accent" /><Kpi label="Due within 4 hours" value={soon.length} note={`Deadline is ${council.sla_hours} h from the report`} icon={Clock} tone="amber" /><Kpi label="Overdue" value={late.length} note={late[0] ? `${late[0].code} · ${span(-ms(late[0]))} late` : 'None'} icon={TriangleAlert} tone="red" noteTone={late.length ? 'red' : 'green'} /><Kpi label="Completed this week" value={data.past.length} note={took.length ? `Average ${span(took.reduce((a, b) => a + b, 0) / took.length)} to collect` : 'None yet'} icon={CircleCheck} tone="green" /></div>
+      <section className="card"><Seg label="Status" value={tab} set={setTab} items={[['wait', 'Awaiting', wait.length], ['set', 'Scheduled', set.length], ['done', 'Completed', data.past.length]]} />
+        <div className="row wrap" style={{ gap: 10 }}><Search label="Search report ID or address" value={q} set={setQ} /><Menu left label="Ward" items={wardItems(wards)} value={ward} set={setWard} /><Menu left label="Waste type" items={wasteItems} value={waste} set={setWaste} />{tab !== 'done' && <Menu left label="Sort" items={[{ id: 'due', name: 'Sort: Deadline soonest' }, { id: 'new', name: 'Sort: Newest' }]} value={sort} set={setSort} />}</div>
+        {list.length ? <div className="grid"><table><thead><tr>{['Report', 'Address', 'Waste type', 'Missed on', tab === 'wait' ? 'Time left' : tab === 'set' ? 'Visit' : 'Took', 'Status', ''].map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{list.map((r) => { const [left, tone] = due(r), t = tab === 'done' ? 'grey' : tone; return <tr key={r.id} className={t === 'grey' ? '' : t}><td><b>{r.code}</b><small>{r.photo_path ? 'Photo attached' : 'No photo'}</small></td><td><b>{r.address}</b><small>{[wardOf(r.route_id), who(r)].filter(Boolean).join(' · ')}</small></td><td className="muted">{r.waste ? WASTE[r.waste][1] : '—'}</td><td><b>{day(r.pickup_date ?? r.created_at).slice(0, 6)}</b><small>Reported {at(r.created_at)}</small></td><td><b className={t === 'grey' ? 'muted' : `t-${t}`}>{tab === 'wait' ? left : tab === 'set' ? slotText(r) : span(new Date(r.resolved_at!).getTime() - new Date(r.assigned_at!).getTime())}</b>{tab === 'set' && tone === 'red' && <small className="t-red">{left}</small>}</td><td><Tag tone={tab === 'wait' ? 'grey' : tab === 'set' ? 'blue' : 'green'}>{tab === 'wait' ? r.confirmed === false ? 'Not fixed' : 'Awaiting' : tab === 'set' ? 'Scheduled' : 'Completed'}</Tag></td><td>{tab === 'wait' && canEdit ? <Btn small href={`/followups/${r.id}`}>Schedule</Btn> : <Btn small kind="plain" href={tab === 'set' ? `/followups/${r.id}` : `/complaints/${r.id}`}>View</Btn>}</td></tr> })}</tbody></table></div> : <Nothing icon={CircleCheck} title={tab === 'wait' ? 'No missed pickups are waiting' : 'Nothing here'} />}</section>
+    </div>
+  </>
+}
