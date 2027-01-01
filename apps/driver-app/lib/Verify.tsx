@@ -1,14 +1,14 @@
-import { Card, Field, Link, Screen, T, toast, useApp } from '@cleenfleet/ui'
+import { Card, Field, Link, Note, Screen, T, toast, useApp } from '@cleenfleet/ui'
 import * as Local from 'expo-local-authentication'
 import { router } from 'expo-router'
-import { Fingerprint, IdCard, Lock } from 'lucide-react-native'
+import { Fingerprint, IdCard, Lock, TriangleAlert } from 'lucide-react-native'
 import { View } from 'react-native'
 import { useDriver } from './data'
 import { B, Chip, LogoBar } from './parts'
 
 /** Once a day, before the dashboard opens. */
 export function Verify() {
-  const { x, c } = useApp(), d = useDriver()
+  const { x, c } = useApp(), d = useDriver(), rejected = d.w!.check?.status === 'failed'
   const go = (method: 'password' | 'fingerprint') => router.push({ pathname: '/face', params: { method } })
   const scan = async () => {
     const ready = await Promise.all([Local.hasHardwareAsync(), Local.isEnrolledAsync()]).catch(() => [false])
@@ -16,8 +16,9 @@ export function Verify() {
     if ((await Local.authenticateAsync({ promptMessage: x("Verify it's you", 'ඔබ බව තහවුරු කරන්න', 'நீங்கள் என உறுதிசெய்க') })).success) go('fingerprint')
   }
   return (
-    <Screen gap={14} head={<LogoBar chip={<Chip tone="blue" icon={Lock} text={x('Secure sign-in', 'ආරක්ෂිත පිවිසුම', 'பாதுகாப்பான உள்நுழைவு')} />} />} dock={<><B icon={Fingerprint} title={x('Scan fingerprint', 'ඇඟිලි සලකුණ', 'கைரேகையை ஸ்கேன் செய்')} onPress={scan} /><B kind="plain" title={x('Use employee ID and password', 'සේවක අංකය සහ මුරපදය භාවිත කරන්න', 'பணியாளர் எண், கடவுச்சொல் பயன்படுத்து')} onPress={() => go('password')} /></>}>
+    <Screen gap={14} head={<LogoBar chip={<Chip tone={rejected ? 'red' : 'blue'} icon={rejected ? TriangleAlert : Lock} text={rejected ? x('Check rejected', 'ප්‍රතික්ෂේපයි', 'நிராகரிக்கப்பட்டது') : x('Secure sign-in', 'ආරක්ෂිත පිවිසුම', 'பாதுகாப்பான உள்நுழைவு')} />} />} dock={<><B icon={Fingerprint} title={x('Scan fingerprint', 'ඇඟිලි සලකුණ', 'கைரேகையை ஸ்கேன் செய்')} onPress={scan} /><B kind="plain" title={x('Use employee ID and password', 'සේවක අංකය සහ මුරපදය භාවිත කරන්න', 'பணியாளர் எண், கடவுச்சொல் பயன்படுத்து')} onPress={() => go('password')} /></>}>
       <T f="M8" s={22} accessibilityRole="header">{x("Verify it's you", 'ඔබ බව තහවුරු කරන්න', 'நீங்கள் என உறுதிசெய்க')}</T>
+      {rejected && <Note tone="red" icon={TriangleAlert} title={x('Previous check-in was rejected', 'පෙර තහවුරු කිරීම ප්‍රතික්ෂේප වුණා', 'முந்தைய சரிபார்ப்பு நிராகரிக்கப்பட்டது')} text={x('Your supervisor asked for a new face photo check-in before starting duty.', 'රාජකාරියට පෙර අලුත් ඡායාරූපයක් සමඟ නැවත තහවුරු කරන්න.', 'பணிக்கு முன் புதிய முகப் படத்துடன் மீண்டும் சரிபார்க்கவும்.')} />}
       <Field label={x('Employee ID', 'සේවක අංකය', 'பணியாளர் எண்')} icon={IdCard} value={d.w!.driver.code} editable={false} ok />
       <Card pad={20} style={{ alignItems: 'center', gap: 12 }}><View style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}><Fingerprint size={64} color={c.accent} /></View><T f="I7" s={16} center>{x('Scan your fingerprint', 'මාපට ඇඟිල්ල තියන්න', 'கட்டைவிரலை வைக்கவும்')}</T><T s={12} center color={c.muted}>{x('Next, take a face photo', 'පියවර 1/2 · ඊට පස්සේ මුහුණේ ඡායාරූපයක්', 'படி 1/2 · பின்னர் முகப் படம்')}</T></Card>
       <Link style={{ alignSelf: 'center', paddingVertical: 6 }} s={13} title={x('Not you? Log out', 'ඔබ නෙවෙයිද? ඉවත් වෙන්න', 'நீங்கள் இல்லையா? வெளியேறு')} onPress={() => router.push('/settings')} />

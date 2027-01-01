@@ -19,7 +19,12 @@ export const look: Record<PickupStatus, { icon: LucideIcon; tone: Tone; hero: Lu
 /** Main buttons in the driver app are a little rounder than in the resident app. */
 export const B = (p: ComponentProps<typeof Btn>) => <Btn r={14} {...p} />
 export const Chip = (p: ComponentProps<typeof Tag>) => <Tag s={11} dot={!p.icon} {...p} />
-export function Duty() { const { x } = useApp(), d = useDriver(); return d.active ? <Chip icon={Radio} text={x('Live · On duty', 'සජීවී · රාජකාරියේ', 'நேரலை · பணியில்')} /> : <Chip tone="grey" text={x('Off duty', 'රාජකාරියේ නෑ', 'பணியில் இல்லை')} /> }
+export function Duty() {
+  const { x } = useApp(), d = useDriver()
+  if (d.active && d.offline) return <Chip tone="amber" icon={WifiOff} text={x('Offline · On duty', 'සම්බන්ධ නෑ · රාජකාරියේ', 'இணைப்பில்லை · பணியில்')} />
+  if (d.active && d.gps.demo) return <Chip tone="amber" icon={Radio} text={x('Demo · On duty', 'ආදර්ශ · රාජකාරියේ', 'மாதிரி · பணியில்')} />
+  return d.active ? <Chip icon={Radio} text={x('Live · On duty', 'සජීවී · රාජකාරියේ', 'நேரலை · பணியில்')} /> : <Chip tone="grey" text={x('Off duty', 'රාජකාරියේ නෑ', 'பணியில் இல்லை')} />
+}
 export const Bar = ({ title, sub, chip, to = '/', back = true }: { title: string; sub?: string; chip?: ReactNode; to?: string; back?: boolean }) => <Head box size={19} title={title} sub={sub} back={back ? () => goBack(to) : undefined} right={chip} />
 export function LogoBar({ chip }: { chip?: ReactNode }) {
   const { c, x } = useApp(), d = useDriver()
@@ -59,10 +64,18 @@ export function Strips() {
   return <>{d.offline && strip(WifiOff, x("No signal · keep working, it's saved here", 'සිග්නල් නෑ · වැඩ කරන්න, මෙතන සේව් වෙනවා', 'சிக்னல் இல்லை · இங்கே சேமிக்கப்படும்'), c.amberBg, c.amber)}{!d.offline && d.waiting > 0 && strip(CloudUpload, x(`Sending ${d.waiting} stops`, `නැවතුම් ${d.waiting}ක් යවනවා`, `${d.waiting} நிறுத்தங்கள் அனுப்பப்படுகின்றன`), c.blueBg, c.blue)}</>
 }
 export const areaOf = (r: { area: string; ward: string } | null | undefined) => (r ? [r.area, r.ward].filter(Boolean).join(' · ') : '')
-/** Shown on the map, stops and report pages before the shift. */
-export function OffDuty({ title, text, tab, children }: { title: string; text: string; tab: string; children?: ReactNode }) {
+/** Shown on the map, stops and report pages before or after the shift. */
+export function OffDuty({ title, text, doneTitle, doneText, tab, children }: { title: string; text: string; doneTitle?: string; doneText?: string; tab: string; children?: ReactNode }) {
   const { x } = useApp(), d = useDriver(), r = d.w!.route
-  return <Screen tab={tab} head={<Plain title={title} sub={r ? `${x('Route', 'මාර්ගය', 'பாதை')} ${r.code} · ${r.area}` : undefined} />} strip={<Strips />}><Card style={{ gap: 10 }}><T s={14}>{text}</T>{children}</Card>{r && !d.finished && <B title={x('Start duty', 'රාජකාරිය අරඹන්න', 'பணியைத் தொடங்கு')} onPress={() => router.push('/crew')} />}<B kind="plain" title={x('Back to dashboard', 'මුල් පිටුවට', 'முகப்புக்கு')} onPress={() => router.dismissTo('/')} /></Screen>
+  const heading = d.finished ? (doneTitle ?? title) : title
+  const body = d.finished ? (doneText ?? x("Today's shift is closed. Review your shift summary from the dashboard.", 'අද වැඩ අවසන්. මුල් පිටුවෙන් අද සාරාංශය බලන්න පුළුවන්.', 'இன்றைய பணி முடிந்தது. முகப்பில் சுருக்கத்தைப் பார்க்கலாம்.')) : text
+  return (
+    <Screen tab={tab} head={<Plain title={heading} sub={r ? `${x('Route', 'මාර්ගය', 'பாதை')} ${r.code} · ${r.area}` : undefined} />} strip={<Strips />}>
+      <Card style={{ gap: 10 }}><T s={14}>{body}</T>{children}</Card>
+      {d.finished ? <B kind="line" title={x('View shift summary', 'අද වැඩ සාරාංශය', 'பணிச் சுருக்கம்')} onPress={() => router.push('/finished')} /> : (r && d.w!.slot && <B disabled={d.offline} title={x('Start duty', 'රාජකාරිය අරඹන්න', 'பணியைத் தொடங்கு')} onPress={() => router.push('/crew')} />)}
+      <B kind="plain" title={x('Back to dashboard', 'මුල් පිටුවට', 'முகப்புக்கு')} onPress={() => router.dismissTo('/')} />
+    </Screen>
+  )
 }
 /** Round white button at the top of the sign-in pages. */
 export const RoundBack = ({ onPress }: { onPress: () => void }) => { const { c, t } = useApp(); return <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={20} color={c.ink} /></Pressable> }

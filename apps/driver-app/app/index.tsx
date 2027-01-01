@@ -13,5 +13,6 @@ function Inside() {
   useEffect(() => { AsyncStorage.getItem('cf.handover').then((v) => setSeen(v ?? '')) }, [])
   if (!w!.route || !w!.truck) return <NoWork />
   if (h?.status === 'approved' && h.to_driver === userId && active && seen != null && seen !== h.id) return <Replacement done={() => { setSeen(h.id); AsyncStorage.setItem('cf.handover', h.id) }} />
-  return !w!.check && !trip ? <Verify /> : <Dashboard />
+  if (w!.check?.status === 'failed' && !trip) return <Verify />
+  return w!.slot && !w!.check && !trip ? <Verify /> : <Dashboard />
 }

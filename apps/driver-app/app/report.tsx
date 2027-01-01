@@ -10,7 +10,7 @@ import { B, Bar, Chip, OffDuty, Plain, Tap } from '../lib/parts'
 
 export default function Report() {
   const { x, c } = useApp(), d = useDriver(), [sos, setSos] = useState(false), [busy, act] = useAct(), r = d.w!.route
-  if (!d.active) return <OffDuty tab="report" title={x('Report a delay', 'ප්‍රමාදයක් දන්වන්න', 'தாமதத்தை அறிவி')} text={x("Start duty to send a delay or breakdown update for today's route.", 'ප්‍රමාදයක් දන්වන්න රාජකාරිය අරඹන්න.', 'தாமதத்தை அறிவிக்க பணியைத் தொடங்கவும்.')} />
+  if (!d.active) return <OffDuty tab="report" title={x('Report a delay', 'ප්‍රමාදයක් දන්වන්න', 'தாமதத்தை அறிவி')} text={x("Start duty to send a delay or breakdown update for today's route.", 'ප්‍රමාදයක් දන්වන්න රාජකාරිය අරඹන්න.', 'தாமதத்தை அறிவிக்க பணியைத் தொடங்கவும்.')} doneTitle={x('Shift ended', 'අද වැඩ ඉවරයි', 'பணி முடிந்தது')} doneText={x("Today's shift has already ended. Contact the depot supervisor if you need to report anything else.", 'අද වැඩ දැනටමත් අවසන්. තවත් දෙයක් දැන්වීමට ඩිපෝ අධීක්ෂක අමතන්න.', 'இன்றைய பணி முடிந்துவிட்டது. மேலும் தெரிவிக்க டிப்போ மேற்பார்வையாளரை அழைக்கவும்.')} />
   if (d.offline) return (
     <Screen tab="report" head={<Plain title={x('Report unavailable offline', 'දැන් යවන්න බෑ', 'இப்போது அனுப்ப முடியாது')} sub={x('Offline mode', 'සම්බන්ධ නෑ', 'இணைப்பில்லை')} />}>
       <Card style={{ gap: 8 }}><Dot icon={WifiOff} tone="amber" r={12} /><T f="M7" s={19}>{x("You're offline", 'සිග්නල් නෑ', 'இணைப்பில்லை')}</T><T s={13} color={c.muted}>{x('Reconnect before sending a delay or breakdown update.', 'යවන්න කලින් සම්බන්ධ වෙන්න.', 'அனுப்பும் முன் இணைக்கவும்.')}</T></Card>
