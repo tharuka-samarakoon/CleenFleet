@@ -28,7 +28,7 @@ The first run builds the apps, so it takes a few minutes. Then open:
 
 Open `supabase/local/.data/demo.json` locally and use only the `password` field for the seeded users. Never share this file. If upgrading an old demo database, back up your local records before using `npm run db:reset`, which replaces them.
 
-Demo logins are at the top of `supabase/seed.sql`: two council users (an admin and a dispatcher), three drivers (`DR-219` has no route, so use it to try a handover) and three residents. New residents can sign up; the local demo sends no email, so the app shows the code. In the driver app, **Profile → Demo GPS** moves the truck by itself. It is a made-up position and appears only with the local database.
+Demo logins are at the top of `supabase/seed.sql`: two council users (an admin and a dispatcher), three drivers (`DR-219` has no route, so use it to try a handover) and three residents. New residents can sign up; the local demo sends no email, so the app shows the code. In the driver app, **Profile → Try a scenario → Demo GPS** moves the truck by itself. It is a made-up position and appears only with the local database.
 
 `npm run db:reset` brings the demo data back (stop the demo first). After changing code, use `npm run demo -- --build`.
 
@@ -79,5 +79,7 @@ npm test
 ```
 
 `npm test` runs the real migrations and the whole pickup story through the official Supabase client, including who may see what.
+
+If the test runner cannot bind a TCP port, the temporary test database uses in-memory HTTP and realtime adapters. All assertions still run. This verifies event delivery inside the process. Use the [manual browser guide](submission_4/MANUAL_TEST.md) to check actual network connections and screen layouts.
 
 **About `supabase/local`:** the official local Supabase needs Docker. This small server replaces it on a laptop without Docker. It runs the same SQL on real PostgreSQL with PostGIS, but it answers only the calls these apps make. Never put it on the internet.

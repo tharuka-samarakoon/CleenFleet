@@ -23,7 +23,7 @@ export function Duty() { const { x } = useApp(), d = useDriver(); return d.activ
 export const Bar = ({ title, sub, chip, to = '/', back = true }: { title: string; sub?: string; chip?: ReactNode; to?: string; back?: boolean }) => <Head box size={19} title={title} sub={sub} back={back ? () => goBack(to) : undefined} right={chip} />
 export function LogoBar({ chip }: { chip?: ReactNode }) {
   const { c, x } = useApp(), d = useDriver()
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, backgroundColor: c.card }}>
     <View style={{ width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}><Logo w={32} /></View><T f="M8" s={18} color={c.accent} style={{ flex: 1 }}>CleenFleet</T>{chip ?? <Duty />}
     <Pressable accessibilityRole="button" accessibilityLabel={x('Notifications', 'දැනුම්දීම්', 'அறிவிப்புகள்')} hitSlop={6} onPress={() => router.push('/notices')} style={{ width: 36, height: 36, borderRadius: 12, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}><Bell size={18} color={c.ink} />{d.unread > 0 && <View style={{ position: 'absolute', top: 7, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: '#dc2626' }} />}</Pressable>
   </View>
@@ -31,7 +31,7 @@ export function LogoBar({ chip }: { chip?: ReactNode }) {
 /** Tall header for the pages that wait for a shift. */
 export function Plain({ title, sub }: { title: string; sub?: string }) {
   const { c } = useApp()
-  return <View style={{ gap: 6, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}><Row gap={8}><Logo w={32} /><T f="M7" s={15} color={c.accent}>CleenFleet</T></Row><T f="M7" s={28} accessibilityRole="header">{title}</T>{sub && <T s={13} color={c.muted}>{sub}</T>}</View>
+  return <View style={{ gap: 6, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14, backgroundColor: c.card }}><Row gap={8}><Logo w={32} /><T f="M7" s={15} color={c.accent}>CleenFleet</T></Row><T f="M7" s={24} accessibilityRole="header">{title}</T>{sub && <T s={13} color={c.muted}>{sub}</T>}</View>
 }
 export const Facts = ({ title, chip, lines, dashed, children }: { title?: string; chip?: ReactNode; lines: [string, string | ReactNode][]; dashed?: boolean; children?: ReactNode }) => {
   const { c } = useApp()

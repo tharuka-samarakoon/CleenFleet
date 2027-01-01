@@ -8,7 +8,7 @@ import { useDriver } from './data'
 import { areaOf, B, Chip, Initials, LogoBar, span, spanShort, Strips } from './parts'
 
 const Panel = ({ children }: { children: ReactNode }) => <View style={{ borderRadius: 16, borderWidth: 1, borderColor: '#1e6848', backgroundColor: '#10472f', padding: 16, gap: 8 }}>{children}</View>
-const Pill = ({ text }: { text: string }) => <View style={{ borderRadius: 99, backgroundColor: '#236447', paddingHorizontal: 10, paddingVertical: 5 }}><T f="I6" s={12} color="#fff">{text.toUpperCase()}</T></View>
+const Pill = ({ text }: { text: string }) => <View style={{ paddingVertical: 4 }}><T f="I6" s={12} color="#fff">{text}</T></View>
 
 export function Dashboard() { return useDriver().active ? <OnDuty /> : <OffDutyHome /> }
 

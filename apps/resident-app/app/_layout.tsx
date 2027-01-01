@@ -27,8 +27,8 @@ function Inside() {
   const r = useResident(), { x } = useApp(), waiting = r.reports.data?.some((c) => c.status === 'resolved' && c.confirmed == null)
   useTabs({
     items: () => [
-      { id: 'home', href: '/', label: x('Home', 'මුල් පිටුව', 'முகப்பு'), icon: House }, { id: 'track', href: '/track', label: x('Track', 'ට්‍රක් එක', 'வண்டி'), icon: Navigation }, { id: 'schedule', href: '/schedule', label: x('Schedule', 'දින', 'அட்டவணை'), icon: Calendar },
-      { id: 'reports', href: '/reports', label: x('Reports', 'පැමිණිලි', 'புகார்கள்'), icon: FileText, dot: waiting }, { id: 'profile', href: '/profile', label: x('Profile', 'පැතිකඩ', 'சுயவிவரம்'), icon: User },
+      { id: 'home', href: '/', label: x('Home', 'මුල් පිටුව', 'முகப்பு'), icon: House }, { id: 'track', href: '/track', label: x('Track', 'ට්‍රක් එක', 'வண்டி'), icon: Navigation }, { id: 'schedule', href: '/schedule', label: x('Schedule', 'දින', 'நாட்கள்'), icon: Calendar },
+      { id: 'reports', href: '/reports', label: x('Reports', 'පැමිණිලි', 'புகார்'), icon: FileText, dot: waiting }, { id: 'profile', href: '/profile', label: x('Profile', 'පැතිකඩ', 'சுயவிவரம்'), icon: User },
     ],
     go: (href) => router.dismissTo(href as '/'),
   })

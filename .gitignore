@@ -1,15 +1,62 @@
+# Installed dependencies, packaging and build caches
 node_modules/
-.env
-.env.local
 .expo/
+.expo-shared/
 .next/
 dist/
-supabase/local/.data/
-*.log
+out/
+.turbo/
+.cache/
+.metro-cache/
 *.tsbuildinfo
 expo-env.d.ts
 /apps/*/android/
 /apps/*/ios/
+*.apk
+*.aab
+*.ipa
 
+# Local configuration and signing credentials. Keep the onboarding templates.
+.env
 .env.*
 !.env.example
+!.env.*.example
+*.local.env
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+credentials.json
+service-account*.json
+*-firebase-adminsdk-*.json
+.vercel/
+
+# Demo users, generated passwords, local database files and uploaded photos
+/supabase/local/.data/
+/supabase/.temp/
+/supabase/.branches/
+
+# Test output, logs and local review artifacts
+*.log
+*.log.*
+coverage/
+test-results/
+playwright-report/
+blob-report/
+__pycache__/
+*.py[cod]
+.venv/
+/visual-review*/
+/local-review/
+
+# Editor and operating system state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

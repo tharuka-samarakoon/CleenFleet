@@ -30,6 +30,9 @@ export const translate = (lang: Lang, w: Word) => words[w][lang === 'en' ? 0 : l
 
 const locale = { en: 'en-GB', si: 'si-LK', ta: 'ta-LK' }
 const DAYS = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], si: ['ඉරිදා', 'සඳුදා', 'අඟහ.', 'බදාදා', 'බ්‍රහස්.', 'සිකු.', 'සෙන.'], ta: ['ஞாயிறு', 'திங்கள்', 'செவ்.', 'புதன்', 'வியாழன்', 'வெள்ளி', 'சனி'] }
+// Short labels for narrow seven-column calendars. Keep full names for accessibility.
+const SHORT_DAYS = { en: DAYS.en, si: ['ඉරි', 'සඳු', 'අඟ', 'බදා', 'බ්‍රහ', 'සිකු', 'සෙන'], ta: ['ஞா', 'தி', 'செ', 'பு', 'வி', 'வெ', 'ச'] }
+export const shortDay = (lang: Lang, dow: number) => SHORT_DAYS[lang][dow]
 export const dayName = (lang: Lang, dow: number) => DAYS[lang][dow]
 export function clock(d: string | Date) {
   const x = new Date(d), h = x.getHours()

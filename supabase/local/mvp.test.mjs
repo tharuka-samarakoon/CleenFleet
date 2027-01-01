@@ -9,7 +9,11 @@ import { ANON_KEY, SERVICE_KEY, start } from './server.mjs'
 
 let s, url
 const c = {}
-const client = (key = ANON_KEY) => createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+const request = (...args) => (s.memory?.fetch ?? fetch)(...args)
+const client = (key = ANON_KEY) => createClient(url, key, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  ...(s.memory && { global: { fetch: request }, realtime: { transport: s.memory.transport } })
+})
 const signIn = async (email, password = demoPassword) => { const x = client(); const { error } = await x.auth.signInWithPassword({ email, password }); assert.equal(error, null); return x }
 const ok = async (p) => { const { data, error } = await p; assert.equal(error, null, error?.message); return data }
 const bad = async (p) => { const { error } = await p; assert.ok(error, 'expected this to be refused'); return error }
@@ -34,7 +38,7 @@ test('1-2. the council registers a driver and truck and assigns the route', asyn
   c.driver = await signIn('dr-300@drivers.cleenfleet.lk', crew)
 })
 
-test('3-5. the truck starts, moves on the resident map, and rings once within 500 m', async () => {
+test('3-5. the truck starts, moves on the resident map, and rings once within 500 m', { timeout: 15000 }, async () => {
   assert.equal((await home()).state, 'scheduled')
   const moves = [], notes = []
   await new Promise((ready) => c.resident.channel('r').on('postgres_changes', { event: '*', schema: 'public', table: 'truck_locations', filter: `route_id=eq.${c.route}` }, (p) => moves.push(p.new))
@@ -86,7 +90,7 @@ test('6-7. a missed pickup is reported with a photo, sent to a crew and resolved
   const r = (await ok(c.admin.from('complaints').select('*').eq('photo_path', path).single()))
   assert.match(r.code, /^RPT-\d{4}-\d{3}$/); assert.equal(r.address, '42 Flower Road')
   const { signedUrl } = await ok(c.admin.storage.from('report-photos').createSignedUrl(path, 60))
-  assert.equal((await fetch(signedUrl)).headers.get('content-type'), 'image/png')
+  assert.equal((await request(signedUrl)).headers.get('content-type'), 'image/png')
   await bad(c.other.storage.from('report-photos').createSignedUrl(path, 60))
   await bad(c.resident.rpc('handle_complaint', { p_id: r.id, p_action: 'resolve' }))
   await bad(c.admin.rpc('handle_complaint', { p_id: r.id, p_action: 'close' }))
@@ -99,6 +103,30 @@ test('6-7. a missed pickup is reported with a photo, sent to a crew and resolved
   assert.equal((await ok(c.resident.from('complaints').select('*').eq('id', r.id).single())).status, 'open')
   await ok(c.admin.rpc('handle_complaint', { p_id: r.id, p_action: 'resolve', p_reply: 'Collected at noon.' }))
   assert.ok((await ok(c.resident.from('notifications').select('*').eq('kind', 'resolved'))).length >= 2)
+})
+
+test('one rating per resolved report, tied to a driver ID rather than a display name', async () => {
+  const r = await ok(c.resident.from('complaints').insert({ type: 'overflow', waste: 'wet' }).select('id').single())
+  const answer = { p_id: r.id, p_fixed: true, p_stars: 5, p_tags: ['Clean pickup'] }
+  const stats = () => ok(c.driver.rpc('driver_stats'))
+  await bad(c.resident.rpc('confirm_complaint', answer))
+  await ok(c.admin.rpc('handle_complaint', { p_id: r.id, p_action: 'assign', p_route: c.route, p_proof: false }))
+  await ok(c.driver.rpc('handle_complaint', { p_id: r.id, p_action: 'resolve' }))
+  await bad(c.other.rpc('confirm_complaint', answer))
+  for (const n of [null, 0, 6]) await bad(c.resident.rpc('confirm_complaint', { ...answer, p_stars: n }))
+  await ok(c.resident.rpc('confirm_complaint', answer))
+  await bad(c.resident.rpc('confirm_complaint', { ...answer, p_stars: 1 }))
+  await bad(c.resident.rpc('confirm_complaint', { ...answer, p_fixed: false }))
+  const row = await ok(c.admin.from('complaints').select('stars,tags,confirmed').eq('id', r.id).single())
+  assert.deepEqual(row, { stars: 5, tags: ['Clean pickup'], confirmed: true })
+  const id = (await c.driver.auth.getUser()).data.user.id
+  await ok(c.driver.from('profiles').update({ full_name: 'Kasun Perera' }).eq('id', id))
+  try {
+    assert.equal((await stats()).rating, 5)
+    assert.equal((await stats()).rating_count, 1)
+  } finally {
+    await ok(c.driver.from('profiles').update({ full_name: 'New Driver' }).eq('id', id))
+  }
 })
 
 test('8. ending the route stops tracking', async () => {
@@ -121,7 +149,7 @@ test('people see and change only what is theirs', async () => {
   await bad(c.resident.from('announcements').insert({ title: 'Hi', council_id: '10000000-0000-4000-8000-000000000001' }))
   await bad(c.resident.rpc('start_trip'))
   // Asking for a role at sign-up must not work.
-  const x = client(), code = async (kind, email) => (await fetch(`${url}/dev/mail?kind=${kind}&email=${email}`)).text()
+  const x = client(), code = async (kind, email) => (await request(`${url}/dev/mail?kind=${kind}&email=${email}`)).text()
   const up = await ok(x.auth.signUp({ email: 'sneaky@demo.lk', password: signup, options: { data: { role: 'admin', title: 'admin', full_name: 'S' } } }))
   assert.equal(up.session, null)
   assert.equal((await bad(x.auth.signInWithPassword({ email: 'sneaky@demo.lk', password: signup }))).code, 'email_not_confirmed')

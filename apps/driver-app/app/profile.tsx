@@ -1,3 +1,4 @@
+import { Rating } from '../lib/Rating'
 import { Card, isLocal, Row, Screen, T, useApp } from '@cleenfleet/ui'
 import { router } from 'expo-router'
 import { FlaskConical, IdCard, Phone, Settings, ShieldCheck, Users } from 'lucide-react-native'
@@ -12,7 +13,7 @@ export default function Profile() {
   return (
     <Screen tab="profile" head={<Bar title={x('Driver profile', 'රියදුරු පැතිකඩ', 'ஓட்டுநர் சுயவிவரம்')} sub={council.name} chip={check?.status === 'passed' ? <Chip icon={ShieldCheck} text={x('Verified', 'තහවුරුයි', 'சரி')} /> : undefined} />}>
       <Card><Row gap={14}><Initials name={me.full_name} size={64} /><View style={{ flex: 1, gap: 3 }}><T f="M8" s={20}>{me.full_name}</T><T s={12} color={c.muted}>{x('Employee', 'සේවක', 'பணியாளர்')} {driver.code} · {x('since', 'සිට', 'முதல்')} {driver.since.slice(0, 4)}</T><Chip tone="blue" icon={IdCard} text={driver.licence} /></View></Row></Card>
-      <Row>{cell(String(stats.shifts), x('Shifts', 'වාර', 'பணிகள்'))}{cell(stats.rating == null ? '–' : String(stats.rating), x('Rating', 'අගය', 'மதிப்பீடு'))}{cell(stats.on_time == null ? '–' : `${stats.on_time}%`, x('On-time', 'වෙලාවට', 'நேரத்தில்'))}</Row>
+      <Row>{cell(String(stats.shifts), x('Shifts', 'වාර', 'பணிகள்'))}<Rating compact />{cell(stats.on_time == null ? '–' : `${stats.on_time}%`, x('On-time', 'වෙලාවට', 'நேரத்தில்'))}</Row>
       <Tap icon={Settings} title={x('Driver settings', 'සැකසුම්', 'அமைப்புகள்')} sub={x('Voice, display, language', 'හඬ, තිරය, භාෂාව', 'குரல், திரை, மொழி')} onPress={() => router.push('/settings')} />
       <Tap icon={Phone} title={x('Call depot supervisor', 'අධීක්ෂකට කතා කරන්න', 'மேற்பார்வையாளரை அழை')} sub={council.hours ?? council.phone ?? undefined} onPress={call} />
       {d.active && <Tap icon={Users} title={x('Hand over the route', 'මාර්ගය භාරදෙන්න', 'பாதையை ஒப்படை')} sub={x('Ask for a replacement driver', 'වෙන රියදුරෙක් ඉල්ලන්න', 'மாற்று ஓட்டுநரைக் கேள்')} onPress={() => router.push('/handover')} />}
