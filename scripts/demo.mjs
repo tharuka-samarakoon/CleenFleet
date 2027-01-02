@@ -30,7 +30,17 @@ await db.exec(`with t as (select (now() at time zone 'Asia/Colombo')::time n, ex
   on conflict (route_id, dow) do update set start_time = excluded.start_time, end_time = excluded.end_time`)
 const serve = (app, port) => createServer((req, res) => {
   const dist = join(root, 'apps', app, 'dist'), p = normalize(join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname)))
+  // Use the packaged brand mark even when Expo omitted the ICO from a cached export.
+  if (p === join(dist, 'cleenfleet-v2.png')) {
+    res.setHeader('content-type', 'image/png')
+    return res.end(readFileSync(join(root, 'apps', app, 'assets', 'favicon.png')))
+  }
   const f = p.startsWith(dist) && existsSync(p) && statSync(p).isFile() ? p : join(dist, 'index.html')
+  if (f === join(dist, 'index.html')) {
+    const html = readFileSync(f, 'utf8').replace(/<link[^>]*rel="icon"[^>]*>/gi, '')
+    res.setHeader('content-type', 'text/html; charset=utf-8')
+    return res.end(html.replace('</head>', '<link rel="icon" type="image/png" href="/cleenfleet-v2.png"></head>'))
+  }
   res.setHeader('content-type', TYPES[extname(f)] ?? 'application/octet-stream'); res.end(readFileSync(f))
 }).listen(port)
 await db.query("select st_dwithin(st_point(0, 0)::geography, st_point(0, 0)::geography, 1)")

@@ -52,6 +52,8 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
     if (!column.rows.length) await db.transaction(tx => tx.exec(read('..', 'migrations', '20270101000005_feedback.sql')))
     const workflow = await db.query("select 1 from information_schema.columns where table_schema='public' and table_name='complaints' and column_name='pickup_stop_id'")
     if (!workflow.rows.length) await db.transaction(tx => tx.exec(read('..', 'migrations', '20270102000006_pickup_workflow.sql')))
+    const options = await db.query("select to_regprocedure('public.report_options()') as fn")
+    if (!options.rows[0].fn) await db.transaction(tx => tx.exec(read('..', 'migrations', '20270102000007_report_options.sql')))
   }
   else if (dir && existsSync(full)) db = await open(full)
   else {

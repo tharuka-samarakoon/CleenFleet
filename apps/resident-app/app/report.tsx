@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { clock, must } from '@cleenfleet/shared'
 import type { ComplaintType, Point, Waste } from '@cleenfleet/types'
-import { Btn, Card, db, Dot, Draw, Field, getPhoto, Head, Label, Line, Link, Map, Pick, Pills, Place, Row, Screen, sendPhoto, T, Tag, toast, useAct, useApp } from '@cleenfleet/ui'
+import { Btn, Card, db, Dot, Draw, Field, getPhoto, Head, Label, Line, Link, Map, Pick, Pills, Place, Row, Screen, sendPhoto, T, Tag, toast, useAct, useApp, useLive } from '@cleenfleet/ui'
 import type { Drawing } from '@cleenfleet/ui/src/drawings'
 import { router, useLocalSearchParams } from 'expo-router'
 import { ArrowRight, CalendarDays, Camera, Check, CircleHelp, Clock, Ellipsis, Flag, Images, MapPin, Plus, RefreshCw, Save, Trash2, TriangleAlert } from 'lucide-react-native'
@@ -12,16 +12,18 @@ import { useResident } from '../lib/data'
 import { dayMonth } from '../lib/dates'
 import { Branded } from '../lib/Done'
 import { issueName, waste as looks, wasteName, WASTES } from '../lib/looks'
-import { areaText, dayKey, useWhen } from '../lib/parts'
+import { areaText, useWhen } from '../lib/parts'
 
-interface Form { type: ComplaintType; other: string; waste: Waste; day: string; note: string; photos: string[]; address: string; pin: Point; at: string }
+interface Form { type: ComplaintType; other: string; waste: Waste | null; day: string; note: string; photos: string[]; address: string; pin: Point; at: string }
 const TYPES: [ComplaintType, Drawing | null][] = [['missed', 'missed'], ['overflow', 'overflow'], ['dumping', 'dumping'], ['other', null]]
 type View_ = 'form' | 'proof' | 'photo' | 'place' | 'failed' | 'sent'
 
 export default function Report() {
-  const p = useLocalSearchParams<{ type?: ComplaintType }>(), { x, c, lang } = useApp(), { home, slots, userId, me, reports } = useResident(), h = home.data!, when = useWhen(), [busy, act] = useAct()
-  const back = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d }), lastPickup = h.truck?.waste ? back[0] : back.find((d) => slots.some((s) => s.dow === d.getDay())) ?? back[0]
-  const blank = (): Form => ({ type: p.type ?? 'missed', other: '', waste: h.truck?.waste ?? slots.find((s) => s.dow === lastPickup.getDay())?.waste ?? 'wet', day: dayKey(lastPickup), note: '', photos: [], address: h.home.address, pin: { lat: h.home.lat, lng: h.home.lng }, at: '' })
+  const p = useLocalSearchParams<{ type?: ComplaintType }>(), { x, c, lang } = useApp(), { home, userId, me, reports } = useResident(), h = home.data!, when = useWhen(), [busy, act] = useAct()
+  const options = useLive<{ day: string; waste: Waste }[]>(`report-options.${userId}.${h.stop.id}`,
+    () => must(db.rpc('report_options')), [{ table: 'complaints', filter: `resident_id=eq.${userId}` }])
+  const pickups = options.data ?? []
+  const blank = (): Form => ({ type: p.type ?? 'missed', other: '', waste: null, day: '', note: '', photos: [], address: h.home.address, pin: { lat: h.home.lat, lng: h.home.lng }, at: '' })
   const [f, setF] = useState<Form>(blank), [view, setView] = useState<View_>('form'), [photo, setPhoto] = useState<string | null>(null), [pin, setPin] = useState(f.pin), [ticket, setTicket] = useState<{ id: string; code: string } | null>(null), [why, setWhy] = useState(''), put = (v: Partial<Form>) => setF({ ...f, ...v })
   // Never load the legacy, unowned draft into a signed-in account.
   const draftKey = `cf.draft.${userId}`
@@ -40,7 +42,10 @@ export default function Report() {
   const area = <Place text={areaText(h)} />, help = <Link s={13} icon={CircleHelp} title={x('Help', 'උදව්', 'உதவி')} onPress={() => router.push('/help')} />
 
   const pick = (from: 'camera' | 'gallery') => act('photo', async () => { const uri = await getPhoto(from); if (uri) { setPhoto(uri); setView('photo') } })
+  const chosen = pickups.find(o => o.day === f.day && o.waste === f.waste)
+  const ready = f.type === 'missed' ? !!chosen : f.type === 'other' ? !!f.other.trim() : !!f.waste
   const send = () => act('send', async () => {
+    if (!ready) { setView('form'); return }
     try {
       const paths: string[] = []
       for (const uri of f.photos) paths.push(await sendPhoto(userId, uri))
@@ -74,7 +79,7 @@ export default function Report() {
   if (view === 'failed') return (
     <Screen tab="reports" head={<Head title={x('Report an Issue', 'පැමිණිල්ලක් කරන්න', 'புகார் அளி')} chip={area} back={() => goBack('/')} />}>
       <Card style={{ alignItems: 'center', gap: 9, borderColor: '#f87171' }}><Dot icon={TriangleAlert} tone="red" size={64} w={28} /><T f="M8" s={20}>{x('Report not sent', 'පැමිණිල්ල ගියේ නෑ', 'புகார் அனுப்பப்படவில்லை')}</T><T center h={20} color={c.muted}>{x("Don't worry — your report is saved as a draft on this phone.", 'බය වෙන්න එපා. දුරකථනයේ කෙටුම්පතක් විදියට තියෙනවා.', 'கவலை வேண்டாம் — புகார் இந்த ஃபோனில் வரைவாகச் சேமிக்கப்பட்டது.')}</T>{why !== '' && <View><Tag tone="red" icon={TriangleAlert} text={/network|fetch/i.test(why) ? x('No connection', 'සම්බන්ධතාව නෑ', 'இணைப்பு இல்லை') : why} /></View>}</Card>
-      <Card style={{ gap: 9 }}><Label>{x('Saved draft', 'කෙටුම්පත', 'சேமித்த வரைவு')}</Label>{([[Flag, `${f.type === 'other' ? f.other : issueName(x, f.type)} • ${wasteName(x, f.waste, true)}`], [MapPin, f.address], [Camera, x(`${f.photos.length} photo${f.photos.length === 1 ? '' : 's'} attached`, `ඡායාරූප ${f.photos.length}`, `${f.photos.length} புகைப்படம்`)], ...(f.at ? [[Clock, `${x('Saved', 'සුරැකුවේ', 'சேமித்தது')} ${when(new Date(f.at)).toLowerCase()}, ${clock(f.at)}`]] : [])] as [typeof Flag, string][]).map(([Icon, text]) => <Row key={text} gap={10}><Icon size={17} color={c.accent} /><T f="I5" style={{ flex: 1 }}>{text}</T></Row>)}</Card>
+      <Card style={{ gap: 9 }}><Label>{x('Saved draft', 'කෙටුම්පත', 'சேமித்த வரைவு')}</Label>{([[Flag, `${f.type === 'other' ? f.other : issueName(x, f.type)}${f.waste && f.type !== 'other' ? ' • ' + wasteName(x, f.waste, true) : ''}`], [MapPin, f.address], [Camera, x(`${f.photos.length} photo${f.photos.length === 1 ? '' : 's'} attached`, `ඡායාරූප ${f.photos.length}`, `${f.photos.length} புகைப்படம்`)], ...(f.at ? [[Clock, `${x('Saved', 'සුරැකුවේ', 'சேமித்தது')} ${when(new Date(f.at)).toLowerCase()}, ${clock(f.at)}`]] : [])] as [typeof Flag, string][]).map(([Icon, text]) => <Row key={text} gap={10}><Icon size={17} color={c.accent} /><T f="I5" style={{ flex: 1 }}>{text}</T></Row>)}</Card>
       <Btn icon={RefreshCw} title={x('Retry Upload', 'ආයෙ යවන්න', 'மீண்டும் அனுப்பு')} busy={busy === 'send'} onPress={send} /><Btn kind="line" icon={Save} title={x('Keep as Draft', 'කෙටුම්පතක් විදියට තියන්න', 'வரைவாக வை')} onPress={() => { toast(x('Draft kept on this phone', 'කෙටුම්පත තියාගත්තා', 'வரைவு சேமிக்கப்பட்டது')); router.dismissTo('/reports') }} />
       <Row gap={24} style={{ justifyContent: 'center', paddingVertical: 6 }}><Link title={x('Edit', 'වෙනස් කරන්න', 'திருத்து')} onPress={() => setView('form')} /><Link color={c.red} title={x('Delete draft', 'කෙටුම්පත මකන්න', 'வரைவை நீக்கு')} onPress={async () => { await AsyncStorage.removeItem(draftKey); setF(blank()); setView('form') }} /></Row>
     </Screen>
@@ -90,15 +95,25 @@ export default function Report() {
         <View pointerEvents="none"><Map key={`${f.pin.lat},${f.pin.lng}`} style={{ height: 150, borderRadius: 12, overflow: 'hidden' }} home={f.pin} /></View><Link style={{ alignSelf: 'center', paddingVertical: 4 }} icon={MapPin} title={x('Review location on map', 'සිතියමේ තැන බලන්න', 'வரைபடத்தில் பார்')} onPress={() => { setPin(f.pin); setView('place') }} /></Card>
     </Screen>
   )
-  const ready = f.type !== 'other' || f.other.trim()
+
   return (
     <Screen tab="reports" refresh={view} head={<Head title={x('Report an Issue', 'පැමිණිල්ලක් කරන්න', 'புகார் அளி')} chip={area} back={() => goBack('/')} right={help} />} dock={<><Btn h={56} title={x('Next: Add Photo & Location', 'ඊළඟට: ඡායාරූපය සහ තැන', 'அடுத்து: புகைப்படம், இடம்')} after={ArrowRight} disabled={!ready} onPress={() => setView('proof')} /><T s={12} center color={c.muted}>{sentTo}</T></>}>
       <T f="I7">{x('Select Issue Type', 'මොකක්ද ප්‍රශ්නය?', 'பிரச்சினை வகை')}</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{TYPES.map(([k, d]) => { const on = f.type === k, fg = on ? c.onBrand : c.ink; return <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={issueName(x, k)} onPress={() => put({ type: k })} style={{ flexBasis: k === 'other' ? '100%' : '30%', flexGrow: 1, minHeight: k === 'other' ? 50 : 106, flexDirection: k === 'other' ? 'row' : 'column', borderRadius: 14, borderWidth: 1, borderColor: on ? c.brand : c.line, backgroundColor: on ? c.brand : c.card, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8 }}>{d ? <Draw name={d} w={36} tint={fg} /> : <Ellipsis size={22} color={fg} />}<T f="I6" s={13} h={17} center color={fg}>{issueName(x, k)}</T>{on && <View style={{ position: 'absolute', top: 7, right: 8 }}><Check size={15} strokeWidth={3} color={fg} /></View>}</Pressable> })}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{TYPES.map(([k, d]) => { const on = f.type === k, fg = on ? c.onBrand : c.ink; return <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={issueName(x, k)} onPress={() => !on && put({ type: k, day: '', waste: null, other: '' })} style={{ flexBasis: k === 'other' ? '100%' : '30%', flexGrow: 1, minHeight: k === 'other' ? 50 : 106, flexDirection: k === 'other' ? 'row' : 'column', borderRadius: 14, borderWidth: 1, borderColor: on ? c.brand : c.line, backgroundColor: on ? c.brand : c.card, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8 }}>{d ? <Draw name={d} w={36} tint={fg} /> : <Ellipsis size={22} color={fg} />}<T f="I6" s={13} h={17} center color={fg}>{issueName(x, k)}</T>{on && <View style={{ position: 'absolute', top: 7, right: 8 }}><Check size={15} strokeWidth={3} color={fg} /></View>}</Pressable> })}</View>
       {f.type === 'other' && <Field placeholder={x('What is the problem?', 'ප්‍රශ්නය මොකක්ද?', 'பிரச்சினை என்ன?')} accessibilityLabel={x('What is the problem?', 'ප්‍රශ්නය මොකක්ද?', 'பிரச்சினை என்ன?')} value={f.other} onChangeText={(other) => put({ other })} maxLength={80} />}
+      {f.type === 'missed' && (pickups.length ? <>
+        <Pick label={x('Pickup Date', 'ගන්න තිබුණ දවස', 'சேகரிப்பு நாள்')} icon={CalendarDays}
+          items={pickups.map(o => ({ id: o.day, label: dayMonth(lang, new Date(o.day + 'T12:00:00'), true), sub: wasteName(x, o.waste) }))}
+          value={chosen?.day ?? null} set={day => put({ day, waste: pickups.find(o => o.day === day)!.waste })} />
+        {chosen && <Line k={x('Waste category', 'කසළ වර්ගය', 'கழிவு வகை')} v={wasteName(x, chosen.waste)} icon={Trash2} />}
+      </> : <Card><T>{options.error ? x('Unable to load pickups', 'එකතු කිරීම් ලබාගන්න බැහැ', 'தகவலைப் பெற முடியவில்லை') : options.data
+        ? x('No unreported missed pickups in the last 14 days.', 'පසුගිය දින 14 තුළ වාර්තා කිරීමට අතපසු වූ එකතු කිරීම් නැහැ.', 'கடந்த 14 நாட்களில் புகாரளிக்கத் தவறிய சேகரிப்புகள் இல்லை.')
+        : x('Checking pickups…', 'පරීක්ෂා කරනවා…', 'சரிபார்க்கப்படுகிறது…')}</T>
+        <Link title={x('Refresh', 'නැවත බලන්න', 'புதுப்பி')} onPress={() => options.reload()} /></Card>)}
+      {(f.type === 'overflow' || f.type === 'dumping') && <>
       <T f="I7" style={{ marginTop: 4 }}>{x('Affected Waste Category', 'කසළ වර්ගය', 'கழிவு வகை')}</T>
       <Pills items={WASTES.map((id) => ({ id, label: wasteName(x, id, true), icon: looks[id].icon }))} value={f.waste} set={(w) => put({ waste: w })} />
-      {f.type === 'missed' && <><T f="I7" style={{ marginTop: 4 }}>{x('Pickup Date', 'ගන්න තිබුණ දවස', 'சேகரிப்பு நாள்')}</T><Pick label={x('Pickup Date', 'දවස', 'நாள்')} icon={CalendarDays} items={back.map((d) => ({ id: dayKey(d), label: dayMonth(lang, d, true), sub: slots.some((s) => s.dow === d.getDay()) ? wasteName(x, slots.find((s) => s.dow === d.getDay())!.waste) : x('No collection planned', 'එකතුවක් තිබුණේ නෑ', 'சேகரிப்பு இல்லை') }))} value={f.day} set={(day) => put({ day })} /></>}
+      </>}
       <T f="I7" style={{ marginTop: 4 }}>{x('Issue Description', 'විස්තරය', 'விவரம்')}</T><Field multiline accessibilityLabel={x('Issue Description', 'විස්තරය', 'விவரம்')} placeholder={x('Tell us what happened (optional)', 'මොකද වුණේ? (අවශ්‍ය නම්)', 'என்ன நடந்தது? (விருப்பம்)')} value={f.note} onChangeText={(note) => put({ note })} maxLength={500} style={{ minHeight: 84 }} />
     </Screen>
   )

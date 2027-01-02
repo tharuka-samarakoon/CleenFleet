@@ -109,7 +109,19 @@ test('6-7. a missed pickup is reported with a photo, sent to a crew and resolved
   await ok(c.resident.storage.from('report-photos').upload(path, px, { contentType: 'image/png' }))
   await bad(c.other.storage.from('report-photos').upload(`${me}/b.png`, px, { contentType: 'image/png' }))
   await bad(c.resident.from('complaints').insert({ type: 'other' }))
-  await ok(c.resident.from('complaints').insert({ type: 'missed', waste: 'wet', photo_path: path }))
+  // Seeded history is fully collected. Simulate two missed stops on past runs.
+  assert.deepEqual(await ok(c.resident.rpc("report_options")), [])
+  await s.db.query(`delete from pickup_logs where stop_id=$1 and trip_id in (
+    select id from trips where route_id=$2 and trip_date < private.today() order by trip_date desc limit 2
+  )`, [(await home()).stop.id, c.route])
+  const options = await ok(c.resident.rpc('report_options'))
+  const {day, waste} = options[0]
+  const missed = { type: 'missed', pickup_date: day, waste }
+  await bad(c.resident.from('complaints').insert({ ...missed, pickup_date: null }))
+  await bad(c.resident.from('complaints').insert({ ...missed, pickup_date: '2099-01-01' }))
+  await ok(c.resident.from('complaints').insert({ ...missed, photo_path: path }))
+  await bad(c.resident.from('complaints').insert(missed))
+  assert.ok(!(await ok(c.resident.rpc('report_options'))).some(o => o.day === day))
   const r = (await ok(c.admin.from('complaints').select('*').eq('photo_path', path).single()))
   assert.match(r.code, /^RPT-\d{4}-\d{3}$/); assert.equal(r.address, '42 Flower Road')
   const { signedUrl } = await ok(c.admin.storage.from('report-photos').createSignedUrl(path, 60))
@@ -153,7 +165,8 @@ test('one rating per resolved report, tied to a driver ID rather than a display 
 })
 
 test('a future visit cannot be completed early, and past reports do not clear today', async () => {
-  const r = await ok(c.resident.from('complaints').insert({ type: 'missed', pickup_date: '2026-01-01' }).select('id').single())
+  const [past] = await ok(c.resident.rpc('report_options'))
+  const r = await ok(c.resident.from('complaints').insert({ type: 'missed', pickup_date: past.day, waste: past.waste }).select('id').single())
   const start = new Date(Date.now() + 3600000), end = new Date(Date.now() + 7200000)
   const assign = { p_id: r.id, p_action: 'assign', p_route: c.route, p_proof: false }
   await bad(c.admin.rpc('handle_complaint', { ...assign, p_start: end.toISOString(), p_end: start.toISOString() }))
@@ -174,10 +187,12 @@ test('8. ending the route stops tracking', async () => {
   assert.equal((await home()).state, 'missed')
 })
 
-test('a different waste category does not mark today’s missed pickup collected', async () => {
+test('reject the wrong waste category and clear unrelated Other fields', async () => {
   const today = (await s.db.query('select private.today() as day')).rows[0].day
-  const report = await ok(c.resident.from('complaints').insert({ type: 'missed', pickup_date: today, waste: 'general' }).select('id').single())
-  await ok(c.admin.rpc('handle_complaint', { p_id: report.id, p_action: 'resolve' }))
+  await bad(c.resident.from('complaints').insert({ type: 'missed', pickup_date: today, waste: 'general' }))
+  const other = await ok(c.resident.from('complaints').insert({ type: 'other', other: 'Street issue', pickup_date: today, waste: 'wet' }).select('*').single())
+  assert.equal(other.pickup_date, null)
+  assert.equal(other.waste, null)
   assert.equal((await home()).state, 'missed')
 })
 
