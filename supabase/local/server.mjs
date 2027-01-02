@@ -45,8 +45,13 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
   const keep = async (d, f) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, Buffer.from(await (await d.dumpDataDir('none')).arrayBuffer())) }
   const full = snap(base + rules), start0 = snap(base)
   let db
-  if (!fresh) db = await open()
-  else if (existsSync(full)) db = await open(full)
+  if (!fresh) {
+    db = await open()
+    // Upgrade pre-feedback demos in place, keeping reports and credentials.
+    const column = await db.query("select 1 from information_schema.columns where table_schema='public' and table_name='complaints' and column_name='crew_driver_id'")
+    if (!column.rows.length) await db.transaction(tx => tx.exec(read('..', 'migrations', '20270101000005_feedback.sql')))
+  }
+  else if (dir && existsSync(full)) db = await open(full)
   else {
     if (!existsSync(start0)) { const d = await PGlite.create({ extensions: { postgis, pgcrypto } }); await d.exec(base); await keep(d, start0); await d.close() }
     db = await open(start0)
@@ -55,7 +60,7 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
     await db.exec(`create function private.local_change() returns trigger language plpgsql security definer as $$ begin perform pg_notify('changes', json_build_object('table', tg_table_name, 'type', tg_op, 'row', to_jsonb(new) - 'geog' - 'note')::text); return null; end $$;`)
     for (const { t } of (await db.query("select tablename t from pg_publication_tables where pubname = 'supabase_realtime'")).rows)
       await db.exec(`create trigger zz_local_change after insert or update on public.${id(t)} for each row execute function private.local_change()`)
-    await keep(db, full)
+    if (dir) await keep(db, full) // Tests need new, date-relative seed records on every run.
   }
 
   /** Runs one request as the person who sent it, so the database policies decide what they see. */
@@ -204,7 +209,7 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
     throw new Fail(404, 'Not found')
   }
 
-  const server = createServer(async (req, res) => {
+  const request = async (req, res) => {
     const url = new URL(req.url, 'http://local'), [, area, , ...rest_] = url.pathname.split('/'), path = decodeURIComponent(rest_.join('/'))
     res.setHeader('access-control-allow-origin', '*'); res.setHeader('access-control-allow-headers', req.headers['access-control-request-headers'] || '*'); res.setHeader('access-control-allow-methods', '*')
     if (req.method === 'OPTIONS') return res.end()
@@ -226,11 +231,11 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
       res.statusCode = status; res.setHeader('content-type', 'application/json')
       res.end(JSON.stringify({ code: e.code, error_code: e.code, message: e.message, msg: e.message, details: e.detail || null, hint: null }))
     }
-  })
+  }
 
   // --- Realtime: row changes, checked against the reader's own policies before sending ---
   const socks = new Set()
-  new WebSocketServer({ server, path: '/realtime/v1/websocket' }).on('connection', (ws, req) => {
+  const connect = (ws, req) => {
     const v2 = new URL(req.url, 'http://local').searchParams.get('vsn')?.startsWith('2')
     const c = { ws, topics: new Map(), send: (topic, event, payload, ref = null, join = null) => ws.readyState === 1 && ws.send(JSON.stringify(v2 ? [join, ref, topic, event, payload] : { topic, event, payload, ref, join_ref: join })) }
     socks.add(c); ws.on('close', () => socks.delete(c)); ws.on('error', () => {})
@@ -245,7 +250,7 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
       } else if (event === 'access_token') { const t = c.topics.get(topic); if (t) t.claims = verify(payload?.access_token) || t.claims }
       else { if (event === 'phx_leave') c.topics.delete(topic); c.send(topic, 'phx_reply', { status: 'ok', response: {} }, ref, join_ref) }
     })
-  })
+  }
   await db.listen('changes', async (text) => {
     const ch = JSON.parse(text), key = ch.table === 'truck_locations' ? 'trip_id' : 'id'
     for (const c of socks) for (const [topic, t] of c.topics) {
@@ -256,7 +261,23 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
     }
   })
 
-  await new Promise((ok, no) => server.once('error', no).listen(port, '0.0.0.0', ok))
+  const server = createServer(request)
+  // Attach ws after binding so a failed listen cannot emit an unhandled ws error.
+  try {
+    await new Promise((ok, no) => {
+      server.once('error', no)
+      server.listen(port, '0.0.0.0', () => { server.off('error', no); ok() })
+    })
+  } catch (error) {
+    if (dir === null && port === 0 && ['EPERM', 'EACCES'].includes(error.code)) {
+      console.warn('TCP unavailable. Testing HTTP and realtime handlers in memory.')
+      const { memoryTransport } = await import('./memory-transport.mjs')
+      return { db, port: 54321, memory: memoryTransport(request, connect), stop: () => db.close() }
+    }
+    await db.close()
+    throw error
+  }
+  new WebSocketServer({ server, path: '/realtime/v1/websocket' }).on('connection', connect)
   if (!quiet) {
     const lan = Object.values(networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal).map((n) => n.address)
     console.log(`Local Supabase is ready: http://localhost:${port}${lan.length ? `\nFor phones on the same Wi-Fi: ${lan.map((a) => `http://${a}:${port}`).join('  or  ')}` : ''}\nAnon key: ${ANON_KEY}`)

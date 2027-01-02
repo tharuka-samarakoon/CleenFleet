@@ -1,6 +1,6 @@
 /** Colours from the CleenFleet Figma files, light and dark. */
 export const light = {
-  bg: '#e6f4ea', card: '#ffffff', ink: '#0f172a', muted: '#475569', line: '#cbe5d4', brand: '#14532d', onBrand: '#ffffff', accent: '#14532d', soft: '#d7efe0', quiet: '#f1f7f3', go: '#16a34a', act: '#15803d', onAct: '#ffffff', faint: '#64748b', dash: '#cbd5e1', mint: '#a7d3b8',
+  bg: '#f6f8f7', card: '#ffffff', ink: '#0f172a', muted: '#475569', line: '#e1e7e4', brand: '#14532d', onBrand: '#ffffff', accent: '#14532d', soft: '#e9f3ed', quiet: '#f5f7f6', go: '#16a34a', act: '#15803d', onAct: '#ffffff', faint: '#64748b', dash: '#cbd5e1', mint: '#a7d3b8',
   green: '#15803d', greenBg: '#dcfce7', amber: '#b45309', amberBg: '#fef3c7', red: '#dc2626', redBg: '#fee2e2', blue: '#1d4ed8', blueBg: '#dbeafe', grey: '#475569', greyBg: '#f1f5f9',
 }
 export type Colors = typeof light

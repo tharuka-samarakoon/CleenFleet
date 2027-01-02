@@ -14,7 +14,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 for (const app of ['resident-app', 'driver-app']) if (rebuild || !existsSync(join(root, 'apps', app, 'dist', 'index.html'))) run('npx expo export -p web', join(root, 'apps', app))
 if (rebuild || !existsSync(join(root, 'apps/admin-dashboard/.next/BUILD_ID'))) run('npx next build', join(root, 'apps/admin-dashboard'))
 
-const { db } = await start()
+const { db } = await start().catch(error => {
+  if (error.syscall !== 'listen') throw error
+  if (error.code === 'EADDRINUSE') console.error('Port 54321 is busy. Check for another running demo or local Supabase instance.')
+  else if (['EPERM', 'EACCES'].includes(error.code)) console.error('This environment blocks listening on port 54321. Run npm run demo in a local terminal with TCP access. No administrator password is needed.')
+  else throw error
+  process.exit(1)
+})
 // The demo should work at any hour, so today's pickup window is moved around the current time when it has already passed.
 await db.exec(`with t as (select (now() at time zone 'Asia/Colombo')::time n, extract(dow from private.today())::int d)
   insert into schedules (route_id, dow, waste, start_time, end_time)

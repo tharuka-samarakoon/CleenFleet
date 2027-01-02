@@ -8,7 +8,7 @@ import { B, Bar, Chip, OffDuty, StopRows, Strips, Tap } from '../lib/parts'
 
 export default function Stops() {
   const { x, c, t } = useApp(), d = useDriver(), { route, extra } = d.w!, total = d.stops.length, n = (k: string) => d.stops.filter((s) => s.status === k).length
-  if (!d.active) return <OffDuty tab="stops" title={x('Collection stops', 'නැවතුම්', 'சேகரிப்பு நிறுத்தங்கள்')} text={x('You can check the route before duty. Start duty to record collected, skipped or blocked stops.', 'කලින් බලන්න පුළුවන්. සලකුණු කරන්න රාජකාරිය අරඹන්න.', 'முன்பே பார்க்கலாம். பதிய பணியைத் தொடங்கவும்.')}>{d.stops.map((s) => <T key={s.id} f="I6">{s.seq}. {s.name}</T>)}</OffDuty>
+  if (!d.active) return <OffDuty tab="stops" title={x('Collection stops', 'නැවතුම්', 'சேகரிப்பு நிறுத்தங்கள்')} text={x('You can check the route before duty. Start duty to record collected, skipped or blocked stops.', 'කලින් බලන්න පුළුවන්. සලකුණු කරන්න රාජකාරිය අරඹන්න.', 'முன்பே பார்க்கலாம். பதிய பணியைத் தொடங்கவும்.')} doneTitle={x("Today's stops", 'අද නැවතුම්', 'இன்றைய நிறுத்தங்கள்')} doneText={x("Today's shift has ended. Here are the recorded stop outcomes.", 'අද වැඩ අවසන්. සටහන් කළ නැවතුම් පහතින් බලන්න.', 'இன்றைய பணி முடிந்தது. பதிவான நிறுத்தங்கள் கீழே.')}>{d.finished ? <StopRows list={d.stops} /> : d.stops.map((s) => <T key={s.id} f="I6">{s.seq}. {s.name}</T>)}</OffDuty>
   if (d.offline) return <OfflineStops />
   const cell = (v: number, k: string, color: string) => <View key={k} style={{ flex: 1, alignItems: 'center' }}><T f="M8" s={20} color={color}>{v}</T><T s={12} color={c.muted} numberOfLines={1}>{k}</T></View>
   return (

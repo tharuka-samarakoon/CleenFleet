@@ -23,19 +23,21 @@ export const Draw = ({ name, w, h, tint }: { name: Drawing; w: number; h?: numbe
 // Fonts as in Figma: Manrope for headings, Inter for the rest.
 const FONT = { M8: 'Manrope_800ExtraBold', M7: 'Manrope_700Bold', I4: 'Inter_400Regular', I5: 'Inter_500Medium', I6: 'Inter_600SemiBold', I7: 'Inter_700Bold' } as const
 export type Font = keyof typeof FONT
+const family = (f: Font) => Platform.OS === 'web'
+  ? `${FONT[f]}, "Noto Sans Tamil", "Noto Sans Sinhala", "Nirmala UI", sans-serif`
+  : FONT[f]
 /** Text: f is the font, s the size. T s={20} f="M8" is Manrope ExtraBold 20. */
 export function T({ f = 'I4', s = 14, h, color, center, style, ...p }: TextProps & { f?: Font; s?: number; h?: number; color?: string; center?: boolean }) {
   const { c } = useApp()
-  return <Text maxFontSizeMultiplier={1.35} {...p} style={[{ fontFamily: FONT[f], fontSize: s, lineHeight: h ?? Math.round(s * (f[0] === 'M' ? 1.32 : 1.42)), color: color ?? c.ink }, center && { textAlign: 'center' }, style]} />
+  return <Text maxFontSizeMultiplier={1.35} {...p} style={[{ fontFamily: family(f), fontSize: s, lineHeight: h ?? Math.round(s * (f[0] === 'M' ? 1.32 : 1.42)), color: color ?? c.ink }, center && { textAlign: 'center' }, style]} />
 }
 /** Small capital label above a group. */
 export const Label = ({ children, color }: { children: string; color?: string }) => { const { c } = useApp(); return <T f="I7" s={12} color={color ?? c.faint} style={{ letterSpacing: 0.5 }}>{children.toUpperCase()}</T> }
 export const Row = ({ children, style, gap = 12 }: { children: ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) => <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>
-const shadow = Platform.select({ web: { boxShadow: '0 1px 3px rgba(15,23,42,.10)' } as ViewStyle, default: { elevation: 1, shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } } as ViewStyle })
 
 export function Card({ children, style, onPress, label, pad = 16 }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string; pad?: number }) {
   const { c } = useApp()
-  const base: ViewStyle = { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: 16, padding: pad, ...shadow }
+  const base: ViewStyle = { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: 12, padding: pad }
   return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [base, style, pressed && { opacity: 0.75 }]}>{children}</Pressable> : <View style={[base, style]}>{children}</View>
 }
 export type BtnKind = 'main' | 'line' | 'plain' | 'soft' | 'red' | 'redline' | 'text'
@@ -55,9 +57,10 @@ export const Link = ({ title, onPress, icon: Icon, after: After, s = 14, line, c
 export const Dot = ({ icon: Icon, tone, size = 44, bg, fg, r, w }: { icon: LucideIcon; tone?: Tone; size?: number; bg?: string; fg?: string; r?: number; w?: number }) => { const { c } = useApp(); return <View style={{ width: size, height: size, borderRadius: r ?? size / 2, backgroundColor: bg ?? (tone ? c[`${tone}Bg`] : c.soft), alignItems: 'center', justifyContent: 'center' }}><Icon size={w ?? Math.round(size * 0.46)} color={fg ?? (tone ? c[tone] : c.accent)} /></View> }
 export function Tag({ text, tone = 'green', icon: Icon, dot, s = 12, line, bg, fg }: { text: string; tone?: Tone; icon?: LucideIcon; dot?: boolean; s?: number; line?: boolean; bg?: string; fg?: string }) {
   const { c } = useApp(), f = fg ?? c[tone]
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginVertical: 'auto', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: bg ?? c[`${tone}Bg`], borderWidth: line ? 1 : 0, borderColor: c.mint }}>{Icon ? <Icon size={s + 1} color={f} /> : dot && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: f }} />}<T f="I7" s={s} color={f} style={{ flexShrink: 1 }}>{text}</T></View>
+  const plain = !line && !bg && (tone === 'grey' || tone === 'blue' || tone === 'green')
+  return <View style={{ maxWidth: '100%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginVertical: 'auto', borderRadius: 99, paddingHorizontal: plain ? 0 : 10, paddingVertical: 3, backgroundColor: plain ? 'transparent' : bg ?? c[`${tone}Bg`], borderWidth: line ? 1 : 0, borderColor: c.mint }}>{Icon ? <Icon size={s + 1} color={f} /> : dot && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: f }} />}<T f="I7" s={s} color={f} style={{ flexShrink: 1 }}>{text}</T></View>
 }
-export const Place = ({ text }: { text: string }) => { const { c } = useApp(); return <Tag text={text} icon={MapPin} bg={c.soft} fg={c.accent} /> }
+export const Place = ({ text }: { text: string }) => { const { c } = useApp(); return <Tag text={text} icon={MapPin} fg={c.muted} /> }
 export function Avatar({ name, path, size = 44, ring }: { name: string; path?: string | null; size?: number; ring?: boolean }) {
   const { c } = useApp(), uri = usePhoto(path?.startsWith('demo:') ? null : path), src = path === 'demo:tharuka' ? art.tharuka : path === 'demo:kasun' ? art.kasun : uri ? { uri } : null
   const box = { width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 2 : 0, borderColor: c.brand }
@@ -77,7 +80,7 @@ export function Switch({ on, set, label, go }: { on: boolean; set: (v: boolean) 
 }
 export function SwitchRow({ on, set, label, sub, icon, first, big, go }: { go?: boolean; on: boolean; set: (v: boolean) => void; label: string; sub?: string; icon?: LucideIcon; first?: boolean; big?: number }) {
   const { c } = useApp()
-  return <Row style={{ paddingTop: first ? 0 : 12, borderTopWidth: first ? 0 : 1, borderColor: c.line }}>{icon && <Dot icon={icon} size={big ?? 36} bg={c.greenBg} />}<View style={{ flex: 1 }}><T f="I7">{label}</T>{sub && <T s={12} color={c.muted}>{sub}</T>}</View><Switch on={on} set={set} label={label} go={go} /></Row>
+  return <Row style={{ paddingTop: first ? 0 : 12 }}>{icon && <Dot icon={icon} size={big ?? 36} bg={c.greenBg} />}<View style={{ flex: 1 }}><T f="I7">{label}</T>{sub && <T s={12} color={c.muted}>{sub}</T>}</View><Switch on={on} set={set} label={label} go={go} /></Row>
 }
 export function Field({ label, icon: Icon, hint, error, ok, secret, style, box, ...p }: TextInputProps & { label?: string; icon?: LucideIcon; hint?: string; error?: string; ok?: boolean; secret?: boolean; style?: StyleProp<TextStyle>; box?: StyleProp<ViewStyle> }) {
   const { c } = useApp(), [focus, setFocus] = useState(false), [show, setShow] = useState(false)
@@ -87,7 +90,7 @@ export function Field({ label, icon: Icon, hint, error, ok, secret, style, box, 
       <View style={[{ flexDirection: 'row', alignItems: p.multiline ? 'flex-start' : 'center', gap: 10, minHeight: 52, borderRadius: 12, paddingHorizontal: focus || error ? 13 : 14, backgroundColor: c.card, borderWidth: focus || error ? 2 : 1, borderColor: error ? c.red : focus ? c.accent : c.line }, box]}>
         {Icon && <Icon size={18} color={c.faint} style={p.multiline ? { marginTop: 15 } : undefined} />}
         <TextInput accessibilityLabel={label ?? p.placeholder} placeholderTextColor={c.faint} {...p} secureTextEntry={secret && !show} onFocus={(e) => { setFocus(true); p.onFocus?.(e) }} onBlur={(e) => { setFocus(false); p.onBlur?.(e) }}
-          style={[{ flex: 1, minWidth: 0, minHeight: 46, paddingVertical: p.multiline ? 13 : 0, fontSize: 15, fontFamily: FONT.I5, color: c.ink, textAlignVertical: p.multiline ? 'top' : 'center' }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as never), style]} />
+          style={[{ flex: 1, minWidth: 0, minHeight: 46, paddingVertical: p.multiline ? 13 : 0, fontSize: 15, fontFamily: family('I5'), color: c.ink, textAlignVertical: p.multiline ? 'top' : 'center' }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as never), style]} />
         {secret && <Pressable accessibilityRole="button" accessibilityLabel={show ? 'Hide password' : 'Show password'} hitSlop={10} onPress={() => setShow(!show)} style={{ padding: 6 }}>{show ? <EyeOff size={18} color={c.faint} /> : <Eye size={18} color={c.faint} />}</Pressable>}
         {ok && <Ok size={22} />}
       </View>
@@ -123,8 +126,8 @@ export function DemoCode({ email, kind, use, n }: { email: string; kind: 'signup
 export function Seg<K extends string>({ items, value, set, soft }: { items: { id: K; label: string; n?: number }[]; value: K; set: (v: K) => void; soft?: boolean }) {
   const { c } = useApp()
   return <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: soft ? c.soft : c.card, borderWidth: soft ? 0 : 1, borderColor: c.line }}>{items.map(({ id, label, n }) => { const on = id === value; return (
-    <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => set(id)} style={{ flex: 1, minHeight: 36, borderRadius: 9, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (soft ? c.card : c.brand) : 'transparent' }}>
-      <T f={on ? 'I7' : 'I6'} s={12} numberOfLines={1} color={on ? (soft ? c.accent : c.onBrand) : c.muted}>{label}</T>{n !== undefined && <View style={{ borderRadius: 8, paddingHorizontal: 6, backgroundColor: on ? c.card : c.greyBg }}><T f="I7" s={11} color={on ? c.accent : c.grey}>{n}</T></View>}
+    <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => set(id)} style={{ flex: 1, minHeight: 36, paddingVertical: 5, borderRadius: 9, flexDirection: n == null ? 'row' : 'column', gap: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (soft ? c.card : c.brand) : 'transparent' }}>
+      <T f={on ? 'I7' : 'I6'} s={12} center style={{ flexShrink: 1 }} color={on ? (soft ? c.accent : c.onBrand) : c.muted}>{label}</T>{n !== undefined && <View style={{ borderRadius: 8, paddingHorizontal: 6, backgroundColor: on ? c.card : c.greyBg }}><T f="I7" s={11} color={on ? c.accent : c.grey}>{n}</T></View>}
     </Pressable>) })}</View>
 }
 /** Small round choices. With scroll they stay on one line. */
@@ -136,12 +139,12 @@ export function Pills<K extends string>({ items, value, set, scroll, s = 13, tic
 /** A line with a name on the left and a value on the right. */
 export function Line({ k, v, first, children, icon: Icon }: { k: string; v?: string; first?: boolean; children?: ReactNode; icon?: LucideIcon }) {
   const { c } = useApp()
-  return <Row style={{ minHeight: 38, paddingVertical: 9, borderTopWidth: first ? 0 : 1, borderColor: c.line, justifyContent: 'space-between' }}><T f="I5" s={13} color={c.muted}>{k}</T>{children ?? <Row gap={8} style={{ flexShrink: 1 }}><T f="I6" style={{ textAlign: 'right', flexShrink: 1 }}>{v}</T>{Icon && <Icon size={16} color={c.muted} />}</Row>}</Row>
+  return <Row style={{ minHeight: 38, paddingVertical: 9, justifyContent: 'space-between' }}><T f="I5" s={13} color={c.muted}>{k}</T>{children ?? <Row gap={8} style={{ flexShrink: 1 }}><T f="I6" style={{ textAlign: 'right', flexShrink: 1 }}>{v}</T>{Icon && <Icon size={16} color={c.muted} />}</Row>}</Row>
 }
 /** A row that opens something. */
 export function Go({ icon: Icon, title, sub, onPress, first, color, right }: { icon: LucideIcon; title: string; sub?: string; onPress: () => void; first?: boolean; color?: string; right?: ReactNode }) {
   const { c } = useApp()
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: first ? 0 : 1, borderColor: c.line, opacity: pressed ? 0.7 : 1 })}><Icon size={20} color={color ?? c.ink} /><View style={{ flex: 1 }}><T f="M7" s={16} color={color}>{title}</T>{sub && <T s={13} color={c.muted} numberOfLines={1}>{sub}</T>}</View>{right ?? <ChevronRight size={17} color={c.muted} />}</Pressable>
+  return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}><Icon size={20} color={color ?? c.ink} /><View style={{ flex: 1 }}><T f="M7" s={16} color={color}>{title}</T>{sub && <T s={13} color={c.muted} numberOfLines={1}>{sub}</T>}</View>{right ?? <ChevronRight size={17} color={c.muted} />}</Pressable>
 }
 export const Note = ({ text, icon: Icon = Info, tone, title }: { text: string; icon?: LucideIcon; tone?: Tone; title?: string }) => { const { c } = useApp(); return <View accessibilityRole={tone ? 'alert' : undefined} style={{ flexDirection: 'row', gap: 10, borderRadius: 12, padding: 14, backgroundColor: tone ? c[`${tone}Bg`] : c.soft }}><Icon size={18} color={tone ? c[tone] : c.accent} /><View style={{ flex: 1, gap: 2 }}>{title && <T f="I7" color={tone ? c[tone] : c.accent}>{title}</T>}<T s={13} color={tone && title ? c.muted : tone ? c[tone] : c.ink}>{text}</T></View></View> }
 /** Big round picture with a title, for empty and finished pages. */
@@ -156,16 +159,16 @@ let tabs: { items: () => Tab[]; go: (href: string) => void; pill?: boolean } = {
 /** Each app says once which tabs it has. */
 export const useTabs = (t: typeof tabs) => { tabs = t }
 function TabBar({ at }: { at: string }) {
-  const { c } = useApp(), safe = useSafeAreaInsets()
+  const { c, lang } = useApp(), safe = useSafeAreaInsets()
   return <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, paddingHorizontal: tabs.pill ? 7 : 8, paddingTop: 6, paddingBottom: Math.max(safe.bottom, 8), backgroundColor: c.card, borderTopWidth: 1, borderColor: c.line }}>{tabs.items().map(({ id, href, label, icon: Icon, dot }) => { const on = id === at, fg = tabs.pill ? (on ? c.accent : c.ink) : on ? c.accent : c.muted; return (
-    <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => tabs.go(href)} style={{ flex: 1, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: on && tabs.pill ? c.soft : 'transparent' }}><View><Icon size={21} color={tabs.pill ? c.accent : fg} />{dot && <View style={{ position: 'absolute', top: -2, right: -3, width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent }} />}</View><T f="I6" s={12} h={15} numberOfLines={1} color={fg}>{label}</T></Pressable>) })}</View>
+    <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => tabs.go(href)} style={{ flex: 1, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: on && tabs.pill ? c.soft : 'transparent' }}><View><Icon size={21} color={tabs.pill ? c.accent : fg} />{dot && <View style={{ position: 'absolute', top: -2, right: -3, width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent }} />}</View><T f="I6" s={lang === 'ta' ? 11 : 12} h={16} center color={fg}>{label}</T></Pressable>) })}</View>
 }
 
 /** White bar at the top. arrow: with a tail, or a small chevron as some Figma pages use. */
 export function Head({ title, sub, chip, back, right, center, size = 20, chevron, box }: { title: string; sub?: string; chip?: ReactNode; back?: () => void; right?: ReactNode; center?: boolean; size?: number; chevron?: boolean; box?: boolean }) {
   const { c, t } = useApp(), Icon = chevron ? ChevronLeft : ArrowLeft
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: box ? 12 : 8, paddingTop: box ? 6 : 10, paddingBottom: box ? 12 : 14, paddingLeft: back ? (box ? 16 : 14) : 20, paddingRight: 20, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line, minHeight: 62 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: box ? 12 : 8, paddingTop: box ? 6 : 10, paddingBottom: box ? 12 : 14, paddingLeft: back ? (box ? 16 : 14) : 20, paddingRight: 20, backgroundColor: c.card, minHeight: 62 }}>
       {back && <Pressable accessibilityRole="button" accessibilityLabel={t('back')} hitSlop={8} onPress={back} style={{ width: box ? 44 : 36, height: box ? 44 : 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: box ? 1 : 0, borderColor: c.line }}><Icon size={20} color={c.ink} /></Pressable>}
       <View style={{ flex: 1, gap: chip ? 3 : 1, alignItems: center ? 'center' : 'flex-start' }}><T f="M8" s={size} accessibilityRole="header">{title}</T>{chip}{sub && <T f={box ? 'I5' : 'I4'} s={box ? 12 : 13} color={c.muted}>{sub}</T>}</View>
       {right ?? (center && back ? <View style={{ width: 36 }} /> : null)}
@@ -173,7 +176,7 @@ export function Head({ title, sub, chip, back, right, center, size = 20, chevron
   )
 }
 /** Page frame: header, scrolling body, a dock for the main action and the tab bar. */
-export function Screen({ head, children, dock, strip, flat, tab, gap = 12, pad = 20, bg, under, refresh }: { head?: ReactNode; children: ReactNode; dock?: ReactNode; strip?: ReactNode; flat?: boolean; tab?: string; gap?: number; pad?: number; bg?: string; under?: boolean; refresh?: string }) {
+export function Screen({ head, children, dock, strip, flat, tab, gap = 16, pad = 20, bg, under, refresh }: { head?: ReactNode; children: ReactNode; dock?: ReactNode; strip?: ReactNode; flat?: boolean; tab?: string; gap?: number; pad?: number; bg?: string; under?: boolean; refresh?: string }) {
   const { c } = useApp(), safe = useSafeAreaInsets(), ref = useRef<ComponentRef<typeof ScrollView>>(null)
   useEffect(() => { ref.current?.scrollTo({ y: 0, animated: false }) }, [refresh])
   return (

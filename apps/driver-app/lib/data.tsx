@@ -9,7 +9,7 @@ import { useBattery, useGps } from './gps'
 
 export interface Work {
   me: Profile; driver: Driver; council: Council; route: Route | null; truck: Truck | null; slots: Slot[]; slot: Slot | null; stops: Stop[]; trip: Trip | null; logs: PickupLog[]; extra: Complaint[]; crew: Crew[]
-  check: DriverCheck | null; handover: Handover | null; stats: { shifts: number; on_time: number | null; rating: number | null }; notices: Notice[]
+  check: DriverCheck | null; handover: Handover | null; stats: { shifts: number; on_time: number | null; rating: number | null; rating_count: number }; notices: Notice[]
 }
 export interface Prefs { voice: boolean; remind: boolean; saver: boolean }
 /** What the driver filled in before the shift. */
