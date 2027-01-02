@@ -50,6 +50,8 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
     // Upgrade pre-feedback demos in place, keeping reports and credentials.
     const column = await db.query("select 1 from information_schema.columns where table_schema='public' and table_name='complaints' and column_name='crew_driver_id'")
     if (!column.rows.length) await db.transaction(tx => tx.exec(read('..', 'migrations', '20270101000005_feedback.sql')))
+    const workflow = await db.query("select 1 from information_schema.columns where table_schema='public' and table_name='complaints' and column_name='pickup_stop_id'")
+    if (!workflow.rows.length) await db.transaction(tx => tx.exec(read('..', 'migrations', '20270102000006_pickup_workflow.sql')))
   }
   else if (dir && existsSync(full)) db = await open(full)
   else {
@@ -279,7 +281,12 @@ export async function start({ dir = join(here, '.data'), port = 54321, seed = tr
   }
   new WebSocketServer({ server, path: '/realtime/v1/websocket' }).on('connection', connect)
   if (!quiet) {
-    const lan = Object.values(networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal).map((n) => n.address)
+    let lan = []
+    try {
+      lan = Object.values(networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal).map((n) => n.address)
+    } catch {
+      console.warn('Cannot list network interfaces. Use localhost for the demo.')
+    }
     console.log(`Local Supabase is ready: http://localhost:${port}${lan.length ? `\nFor phones on the same Wi-Fi: ${lan.map((a) => `http://${a}:${port}`).join('  or  ')}` : ''}\nAnon key: ${ANON_KEY}`)
   }
   return { db, port: server.address().port, stop: async () => { for (const c of socks) c.ws.terminate(); server.closeAllConnections(); server.close(); await db.close() } }

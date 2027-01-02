@@ -3,6 +3,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { networkInterfaces } from 'node:os'
 import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { start, SERVICE_KEY } from '../supabase/local/server.mjs'
@@ -34,6 +35,9 @@ const serve = (app, port) => createServer((req, res) => {
 }).listen(port)
 await db.query("select st_dwithin(st_point(0, 0)::geography, st_point(0, 0)::geography, 1)")
 serve('resident-app', 8081); serve('driver-app', 8082)
-const next = spawn('npx next start -p 3000', { cwd: join(root, 'apps/admin-dashboard'), shell: true, stdio: 'inherit', env: { ...process.env, LOCAL_SERVICE_KEY: SERVICE_KEY } })
+// Next also enumerates LAN addresses when no hostname is supplied.
+let hostname = ''
+try { networkInterfaces() } catch { hostname = ' -H 127.0.0.1' }
+const next = spawn('npx next start -p 3000' + hostname, { cwd: join(root, 'apps/admin-dashboard'), shell: true, stdio: 'inherit', env: { ...process.env, LOCAL_SERVICE_KEY: SERVICE_KEY } })
 process.on('exit', () => next.kill())
 console.log('\nResident app   http://localhost:8081\nDriver app     http://localhost:8082\nCouncil site   http://localhost:3000\nDemo accounts  supabase/seed.sql (password in supabase/local/.data/demo.json)\n')

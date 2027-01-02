@@ -20,12 +20,17 @@ async function past(route: string, stop: string): Promise<PastPickup[]> {
 
 function useValue(userId: string) {
   const { lang } = useApp()
-  const first = useLive<ResidentHome>('home', () => must(db.rpc('resident_home')), [{ table: 'notifications', filter: `user_id=eq.${userId}` }])
-  const me = useLive<Profile>('me', () => must(db.from('profiles').select('*').eq('id', userId).single() as never), [], 300000)
+  const first = useLive<ResidentHome>(`home.${userId}`, () => must(db.rpc('resident_home')), [
+    { table: 'notifications', filter: `user_id=eq.${userId}` },
+    { table: 'complaints', filter: `resident_id=eq.${userId}` },
+  ])
+  const me = useLive<Profile>(`me.${userId}`, () => must(db.from('profiles').select('*').eq('id', userId).single() as never), [], 300000)
   const h = first.data?.needs_home === false ? first.data : null, route = h?.route.id ?? null, stop = h?.stop.id ?? null, trip = h?.trip_id ?? null
-  const slots = useLive<Slot[]>(`slots.${route}`, async () => (route ? must(db.from('schedules').select('*').eq('route_id', route).order('dow')) : []), [], 300000)
-  const notices = useLive<Notice[]>('notices', () => must(db.from('notifications').select('*').order('created_at', { ascending: false }).limit(40)), [{ table: 'notifications', filter: `user_id=eq.${userId}` }])
-  const reports = useLive<Complaint[]>('reports', () => must(db.from('complaints').select('*').order('created_at', { ascending: false })), [{ table: 'complaints', filter: `resident_id=eq.${userId}` }])
+  const slots = useLive<Slot[]>(`slots.${route}`, async () => (route ? must(db.from('schedules').select('*').eq('route_id', route).order('dow')) : []), [
+    { table: 'notifications', filter: `user_id=eq.${userId}` },
+  ], 30000)
+  const notices = useLive<Notice[]>(`notices.${userId}`, () => must(db.from('notifications').select('*').order('created_at', { ascending: false }).limit(40)), [{ table: 'notifications', filter: `user_id=eq.${userId}` }])
+  const reports = useLive<Complaint[]>(`reports.${userId}`, () => must(db.from('complaints').select('*').order('created_at', { ascending: false })), [{ table: 'complaints', filter: `resident_id=eq.${userId}` }])
   const stops = useLive<Stop[]>(`stops.${route}`, async () => (route ? must(db.from('route_stops').select('id,route_id,seq,name,lat,lng').eq('route_id', route).order('seq')) : []), [], 600000)
   const logs = useLive<PickupLog[]>(`logs.${trip}`, async () => (trip ? must(db.from('pickup_logs').select('*').eq('trip_id', trip)) : []), trip ? [{ table: 'pickup_logs', filter: `route_id=eq.${route}` }] : [])
   const history = useLive<PastPickup[]>(`past.${stop}`, async () => (route && stop ? past(route, stop) : []), [], 600000)
@@ -67,9 +72,16 @@ function useValue(userId: string) {
     setFive(null); alertNow(lang === 'en' ? 'Your truck is about 5 minutes away' : lang === 'si' ? 'ට්‍රක් එක විනාඩි 5කින් විතර එනවා' : 'வண்டி சுமார் 5 நிமிடத்தில் வரும்')
   }, [five, h?.eta, h?.trip_id, lang])
 
+  // The route log remains the crew's record. A later recovery applies to this household only.
+  const recovered = (reports.data ?? []).filter((r) => r.type === 'missed' && r.status === 'resolved'
+    && r.pickup_stop_id === stop && r.route_id === route && r.resolved_at)
+  const pickups = (history.data ?? []).map((visit) => {
+    const report = recovered.find((r) => r.pickup_date === visit.date && (!r.waste || r.waste === visit.waste))
+    return report ? { ...visit, status: 'collected' as const, at: report.resolved_at } : visit
+  })
   const days = useMemo(() => upcoming(slots.data ?? [], 28), [JSON.stringify(slots.data)]) // eslint-disable-line react-hooks/exhaustive-deps
   const line = (stops.data ?? []).map((s) => ({ ...s, log: logs.data?.find((l) => l.stop_id === s.id) ?? null }))
-  return { userId, home: first, me, alerts, setAlert, slots: slots.data ?? [], days, notices, reports, line, history: history.data ?? [], prefs, setPref, five, setFive, unread: notices.data?.filter((n) => !n.read_at).length ?? 0 }
+  return { userId, home: first, me, alerts, setAlert, slots: slots.data ?? [], days, notices, reports, line, history: pickups, prefs, setPref, five, setFive, unread: notices.data?.filter((n) => !n.read_at).length ?? 0 }
 }
 const Ctx = createContext<ReturnType<typeof useValue>>(null as never)
 export const useResident = () => useContext(Ctx)

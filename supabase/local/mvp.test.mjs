@@ -38,6 +38,29 @@ test('1-2. the council registers a driver and truck and assigns the route', asyn
   c.driver = await signIn('dr-300@drivers.cleenfleet.lk', crew)
 })
 
+test('only a passed check for today can open a shift, including after a retry', async () => {
+  const driver = c.driver, id = (await driver.auth.getUser()).data.user.id
+  const row = () => ok(c.admin.from('driver_checks').select('*').eq('driver_id', id).single())
+  const stopped = async () => assert.match((await bad(driver.rpc('start_trip'))).message, /approval/)
+  await stopped()
+  await ok(driver.rpc('check_in', { p_method: 'fingerprint', p_photo: id + '/check.jpg' }))
+  const check = await row()
+  await bad(driver.rpc('check_in', { p_method: 'password' }))
+  await stopped()
+  await ok(c.admin.rpc('decide_check', { p_id: check.id, p_ok: false }))
+  await bad(c.admin.rpc('decide_check', { p_id: check.id, p_ok: true }))
+  await stopped()
+  await ok(driver.rpc('check_in', { p_method: 'password' }))
+  const retry = await row()
+  assert.equal(retry.status, 'waiting')
+  assert.equal(retry.method, 'password')
+  assert.equal(retry.photo_path, null)
+  assert.equal(retry.decided_by, null)
+  await stopped()
+  await ok(c.admin.rpc('decide_check', { p_id: retry.id, p_ok: true }))
+  await bad(c.admin.rpc('decide_check', { p_id: retry.id, p_ok: false }))
+})
+
 test('3-5. the truck starts, moves on the resident map, and rings once within 500 m', { timeout: 15000 }, async () => {
   assert.equal((await home()).state, 'scheduled')
   const moves = [], notes = []
@@ -129,11 +152,52 @@ test('one rating per resolved report, tied to a driver ID rather than a display 
   }
 })
 
+test('a future visit cannot be completed early, and past reports do not clear today', async () => {
+  const r = await ok(c.resident.from('complaints').insert({ type: 'missed', pickup_date: '2026-01-01' }).select('id').single())
+  const start = new Date(Date.now() + 3600000), end = new Date(Date.now() + 7200000)
+  const assign = { p_id: r.id, p_action: 'assign', p_route: c.route, p_proof: false }
+  await bad(c.admin.rpc('handle_complaint', { ...assign, p_start: end.toISOString(), p_end: start.toISOString() }))
+  await ok(c.admin.rpc('handle_complaint', { ...assign, p_start: start.toISOString(), p_end: end.toISOString() }))
+  for (const actor of [c.admin, c.driver]) {
+    const error = await bad(actor.rpc('handle_complaint', { p_id: r.id, p_action: 'resolve' }))
+    assert.match(error.message, /not started/)
+  }
+  await ok(c.admin.rpc('handle_complaint', assign))
+  await ok(c.driver.rpc('handle_complaint', { p_id: r.id, p_action: 'resolve' }))
+  assert.notEqual((await home()).state, 'collected')
+})
+
 test('8. ending the route stops tracking', async () => {
   await ok(c.driver.rpc('end_trip'))
   assert.equal((await ok(c.admin.from('truck_locations').select('*').eq('trip_id', c.trip))).length, 0)
   await bad(c.driver.rpc('push_location', { p_lat: 6.9, p_lng: 79.8 }))
   assert.equal((await home()).state, 'missed')
+})
+
+test('a different waste category does not mark today’s missed pickup collected', async () => {
+  const today = (await s.db.query('select private.today() as day')).rows[0].day
+  const report = await ok(c.resident.from('complaints').insert({ type: 'missed', pickup_date: today, waste: 'general' }).select('id').single())
+  await ok(c.admin.rpc('handle_complaint', { p_id: report.id, p_action: 'resolve' }))
+  assert.equal((await home()).state, 'missed')
+})
+
+test('a follow-up fixes only the reported stop and date, and reopening restores the original state', async () => {
+  const today = (await s.db.query('select private.today() as day')).rows[0].day
+  const h = await home()
+  const r = await ok(c.resident.from('complaints').insert({ type: 'missed', pickup_date: today, waste: 'wet' }).select('*').single())
+  assert.equal(r.pickup_stop_id, h.stop.id)
+  const assign = { p_id: r.id, p_action: 'assign', p_route: c.route, p_proof: false }
+  const resolve = { p_id: r.id, p_action: 'resolve' }
+  await ok(c.admin.rpc('handle_complaint', assign))
+  assert.equal((await home()).state, 'missed')
+  await ok(c.driver.rpc('handle_complaint', resolve))
+  assert.equal((await home()).state, 'collected')
+  assert.ok((await home()).collected_at)
+  await ok(c.resident.rpc('confirm_complaint', { p_id: r.id, p_fixed: false }))
+  assert.equal((await home()).state, 'missed')
+  await ok(c.admin.rpc('handle_complaint', resolve))
+  await ok(c.resident.rpc('confirm_complaint', { p_id: r.id, p_fixed: true, p_stars: 5 }))
+  assert.equal((await home()).state, 'collected')
 })
 
 test('people see and change only what is theirs', async () => {
@@ -179,8 +243,19 @@ test('announcements and timetable changes reach the right homes', async () => {
 
 test('shift start, stop photo, handover to another driver, drop-off and roles', async () => {
   const kasun = await signIn('dr-211@drivers.cleenfleet.lk'), nimal = await signIn('dr-219@drivers.cleenfleet.lk'), desk = await signIn('dispatch@demo.lk')
+  const route = '20000000-0000-4000-8000-000000000006'
+  const today = (await s.db.query('select private.today() as day')).rows[0].day
+  // Yesterday's approval is not valid for today's extra shift.
+  await s.db.query('delete from schedules where route_id = $1 and dow = extract(dow from private.today())', [route])
+  await bad(kasun.rpc('start_trip', { p_waste: 'recycle' }))
   await ok(kasun.rpc('check_in', { p_method: 'password' }))
+  const check = await ok(kasun.from('driver_checks').select('id').eq('day', today).single())
+  await ok(desk.rpc('decide_check', { p_id: check.id, p_ok: true }))
+  assert.match((await bad(kasun.rpc('start_trip'))).message, /waste type/)
   const trip = await ok(kasun.rpc('start_trip', { p_waste: 'recycle', p_crew: ['CR-122'], p_checks: { brakes: true } })), stops = await ok(kasun.from('route_stops').select('*').eq('route_id', '20000000-0000-4000-8000-000000000006').order('seq'))
+  const extra = await ok(c.other.rpc('resident_home'))
+  assert.equal(extra.today, null)
+  assert.equal(extra.truck.waste, 'recycle')
   await bad(kasun.rpc('note_pickup', { p_trip: trip, p_stop: stops[0].id, p_note: 'Gate locked' }))
   await ok(kasun.rpc('log_pickup', { p_trip: trip, p_stop: stops[0].id, p_status: 'blocked' })); await ok(kasun.rpc('note_pickup', { p_trip: trip, p_stop: stops[0].id, p_note: 'Gate locked' }))
   assert.equal((await ok(desk.from('pickup_logs').select('*').eq('trip_id', trip)))[0].note, 'Gate locked')

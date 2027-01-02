@@ -20,11 +20,22 @@ type View_ = 'form' | 'proof' | 'photo' | 'place' | 'failed' | 'sent'
 
 export default function Report() {
   const p = useLocalSearchParams<{ type?: ComplaintType }>(), { x, c, lang } = useApp(), { home, slots, userId, me, reports } = useResident(), h = home.data!, when = useWhen(), [busy, act] = useAct()
-  const back = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d }), lastPickup = back.find((d) => slots.some((s) => s.dow === d.getDay())) ?? back[0]
-  const blank = (): Form => ({ type: p.type ?? 'missed', other: '', waste: slots.find((s) => s.dow === lastPickup.getDay())?.waste ?? 'wet', day: dayKey(lastPickup), note: '', photos: [], address: h.home.address, pin: { lat: h.home.lat, lng: h.home.lng }, at: '' })
+  const back = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d }), lastPickup = h.truck?.waste ? back[0] : back.find((d) => slots.some((s) => s.dow === d.getDay())) ?? back[0]
+  const blank = (): Form => ({ type: p.type ?? 'missed', other: '', waste: h.truck?.waste ?? slots.find((s) => s.dow === lastPickup.getDay())?.waste ?? 'wet', day: dayKey(lastPickup), note: '', photos: [], address: h.home.address, pin: { lat: h.home.lat, lng: h.home.lng }, at: '' })
   const [f, setF] = useState<Form>(blank), [view, setView] = useState<View_>('form'), [photo, setPhoto] = useState<string | null>(null), [pin, setPin] = useState(f.pin), [ticket, setTicket] = useState<{ id: string; code: string } | null>(null), [why, setWhy] = useState(''), put = (v: Partial<Form>) => setF({ ...f, ...v })
-  // A report that could not be sent waits on this phone.
-  useEffect(() => { AsyncStorage.getItem('cf.draft').then((v) => { if (v) { setF({ ...blank(), ...JSON.parse(v) }); setView('failed') } }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Never load the legacy, unowned draft into a signed-in account.
+  const draftKey = `cf.draft.${userId}`
+  useEffect(() => {
+    let mounted = true
+    AsyncStorage.getItem(draftKey).then((v) => {
+      if (!v || !mounted) return
+      const saved: Form = JSON.parse(v)
+      setF(saved)
+      setPin(saved.pin)
+      setView('failed')
+    }).catch(() => {})
+    return () => { mounted = false }
+  }, [draftKey])
   const sub = { council: h.council.name, first: me.data?.full_name.split(' ')[0] ?? '' }, sentTo = x(`Your report will be sent to the ${sub.council} supervisor.`, `පැමිණිල්ල යන්නේ ${sub.council} අධීක්ෂකට.`, `உங்கள் புகார் ${sub.council} மேற்பார்வையாளருக்கு அனுப்பப்படும்.`)
   const area = <Place text={areaText(h)} />, help = <Link s={13} icon={CircleHelp} title={x('Help', 'උදව්', 'உதவி')} onPress={() => router.push('/help')} />
 
@@ -34,10 +45,10 @@ export default function Report() {
       const paths: string[] = []
       for (const uri of f.photos) paths.push(await sendPhoto(userId, uri))
       const row = await must<{ id: string; code: string }>(db.from('complaints').insert({ type: f.type, other: f.type === 'other' ? f.other.trim() : null, waste: f.waste, pickup_date: f.type === 'missed' ? f.day : null, note: f.note.trim() || null, photo_path: paths[0] ?? null, more_photos: paths.slice(1), address: f.address, lat: f.pin.lat, lng: f.pin.lng }).select('id,code').single())
-      await AsyncStorage.removeItem('cf.draft'); setTicket(row); setView('sent'); reports.reload()
+      await AsyncStorage.removeItem(draftKey); setTicket(row); setView('sent'); reports.reload()
     } catch (e) {
       const saved = { ...f, at: new Date().toISOString() }
-      setF(saved); await AsyncStorage.setItem('cf.draft', JSON.stringify(saved)).catch(() => {}); setWhy((e as Error).message); setView('failed')
+      setF(saved); await AsyncStorage.setItem(draftKey, JSON.stringify(saved)).catch(() => {}); setWhy((e as Error).message); setView('failed')
     }
   })
   if (view === 'photo') return (
@@ -65,7 +76,7 @@ export default function Report() {
       <Card style={{ alignItems: 'center', gap: 9, borderColor: '#f87171' }}><Dot icon={TriangleAlert} tone="red" size={64} w={28} /><T f="M8" s={20}>{x('Report not sent', 'පැමිණිල්ල ගියේ නෑ', 'புகார் அனுப்பப்படவில்லை')}</T><T center h={20} color={c.muted}>{x("Don't worry — your report is saved as a draft on this phone.", 'බය වෙන්න එපා. දුරකථනයේ කෙටුම්පතක් විදියට තියෙනවා.', 'கவலை வேண்டாம் — புகார் இந்த ஃபோனில் வரைவாகச் சேமிக்கப்பட்டது.')}</T>{why !== '' && <View><Tag tone="red" icon={TriangleAlert} text={/network|fetch/i.test(why) ? x('No connection', 'සම්බන්ධතාව නෑ', 'இணைப்பு இல்லை') : why} /></View>}</Card>
       <Card style={{ gap: 9 }}><Label>{x('Saved draft', 'කෙටුම්පත', 'சேமித்த வரைவு')}</Label>{([[Flag, `${f.type === 'other' ? f.other : issueName(x, f.type)} • ${wasteName(x, f.waste, true)}`], [MapPin, f.address], [Camera, x(`${f.photos.length} photo${f.photos.length === 1 ? '' : 's'} attached`, `ඡායාරූප ${f.photos.length}`, `${f.photos.length} புகைப்படம்`)], ...(f.at ? [[Clock, `${x('Saved', 'සුරැකුවේ', 'சேமித்தது')} ${when(new Date(f.at)).toLowerCase()}, ${clock(f.at)}`]] : [])] as [typeof Flag, string][]).map(([Icon, text]) => <Row key={text} gap={10}><Icon size={17} color={c.accent} /><T f="I5" style={{ flex: 1 }}>{text}</T></Row>)}</Card>
       <Btn icon={RefreshCw} title={x('Retry Upload', 'ආයෙ යවන්න', 'மீண்டும் அனுப்பு')} busy={busy === 'send'} onPress={send} /><Btn kind="line" icon={Save} title={x('Keep as Draft', 'කෙටුම්පතක් විදියට තියන්න', 'வரைவாக வை')} onPress={() => { toast(x('Draft kept on this phone', 'කෙටුම්පත තියාගත්තා', 'வரைவு சேமிக்கப்பட்டது')); router.dismissTo('/reports') }} />
-      <Row gap={24} style={{ justifyContent: 'center', paddingVertical: 6 }}><Link title={x('Edit', 'වෙනස් කරන්න', 'திருத்து')} onPress={() => setView('form')} /><Link color={c.red} title={x('Delete draft', 'කෙටුම්පත මකන්න', 'வரைவை நீக்கு')} onPress={async () => { await AsyncStorage.removeItem('cf.draft'); setF(blank()); setView('form') }} /></Row>
+      <Row gap={24} style={{ justifyContent: 'center', paddingVertical: 6 }}><Link title={x('Edit', 'වෙනස් කරන්න', 'திருத்து')} onPress={() => setView('form')} /><Link color={c.red} title={x('Delete draft', 'කෙටුම්පත මකන්න', 'வரைவை நீக்கு')} onPress={async () => { await AsyncStorage.removeItem(draftKey); setF(blank()); setView('form') }} /></Row>
     </Screen>
   )
   if (view === 'proof') return (

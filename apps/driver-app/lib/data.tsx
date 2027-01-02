@@ -42,7 +42,12 @@ async function load(id: string): Promise<Work> {
 
 function useValue(userId: string) {
   const { x, lang } = useApp()
-  const { data: w, offline, at, error, reload } = useLive<Work>('work', () => load(userId), [{ table: 'trips', filter: `driver_id=eq.${userId}` }, { table: 'notifications', filter: `user_id=eq.${userId}` }])
+  const { data: w, offline, at, error, reload } = useLive<Work>(`work.${userId}`, () => load(userId), [
+    { table: 'trips', filter: `driver_id=eq.${userId}` },
+    { table: 'driver_checks', filter: `driver_id=eq.${userId}` },
+    { table: 'notifications', filter: `user_id=eq.${userId}` },
+    { table: 'complaints' },
+  ])
   const queue = useMemo(() => new StopQueue(db, AsyncStorage), []), [items, setItems] = useState(queue.items)
   // Taps stay on screen until the server's own list shows them. Without this the last stop would flash back as "next" and could be marked twice.
   const [taps, setTaps] = useState<Record<string, QueuedStop>>({})

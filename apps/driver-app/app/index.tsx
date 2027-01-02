@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useDriver } from '../lib/data'
 import { Dashboard } from '../lib/Dashboard'
 import { NoWork, Replacement } from '../lib/Special'
-import { Verify } from '../lib/Verify'
+import { Redirect } from 'expo-router'
 import Login from './login'
 
 /** The one page everyone can open. It shows what this driver needs first. */
@@ -13,6 +13,7 @@ function Inside() {
   useEffect(() => { AsyncStorage.getItem('cf.handover').then((v) => setSeen(v ?? '')) }, [])
   if (!w!.route || !w!.truck) return <NoWork />
   if (h?.status === 'approved' && h.to_driver === userId && active && seen != null && seen !== h.id) return <Replacement done={() => { setSeen(h.id); AsyncStorage.setItem('cf.handover', h.id) }} />
-  if (w!.check?.status === 'failed' && !trip) return <Verify />
-  return w!.slot && !w!.check && !trip ? <Verify /> : <Dashboard />
+  if (!trip && (w!.check?.status === 'failed' || (w!.slot && !w!.check))) return <Redirect href="/face" />
+  if (!trip && w!.check?.status === 'waiting') return <Redirect href="/verified" />
+  return <Dashboard />
 }

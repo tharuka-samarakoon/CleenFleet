@@ -28,7 +28,8 @@ export default function ReportPage() {
     </div></div>
   </> }
 
-  const send = () => { if (choice === 'follow') return router.push(`/followups/${r.id}`); act('send', async () => { await done(db.rpc('handle_complaint', { p_id: r.id, p_action: choice, p_reply: why.trim() || null, p_tell: tell })); await reload(); refresh(); toast(choice === 'resolve' ? 'Report resolved' : 'Report closed', tell ? 'The resident was told' : undefined) }) }
+  const early = choice === 'resolve' && r.status === 'assigned' && !!r.slot_start && Date.parse(r.slot_start) > Date.now()
+  const send = () => { if (early) return; if (choice === 'follow') return router.push(`/followups/${r.id}`); act('send', async () => { await done(db.rpc('handle_complaint', { p_id: r.id, p_action: choice, p_reply: why.trim() || null, p_tell: tell })); await reload(); refresh(); toast(choice === 'resolve' ? 'Report resolved' : 'Report closed', tell ? 'The resident was told' : undefined) }) }
   const steps: Step[] = [{ title: 'Reported by resident', text: when(r.created_at), state: 'done' }, ...(route ? [{ title: `Matched to Route ${route.code}`, text: 'From the resident’s home', state: 'done' } as Step] : []), ...(r.confirmed === false ? [{ title: 'Resident says it is not fixed', text: 'The report was opened again', state: 'bad' } as Step] : []), ...(r.status === 'assigned' ? [{ title: `Follow-up sent${crew ? ` · ${crew}` : ''}`, text: `${slotText(r)}${r.handled_by ? ` · by ${r.handled_by}` : ''}`, state: 'done' } as Step] : []), { title: 'Resolution', text: r.status === 'assigned' ? 'Waiting for the crew, or for you' : 'Waiting for your decision', state: 'now' }]
   const [name] = reportState(r), [left, tone] = due(r)
   return <>
@@ -37,8 +38,9 @@ export default function ReportPage() {
       <section className="card tall"><h3>Resolve report</h3><span className="cap">Activity</span><Steps items={steps} />
         {canEdit && <><span className="cap">Resolution</span><div className="stack" role="radiogroup" aria-label="Resolution"><Opt first on={choice === 'resolve'} pick={() => setPick('resolve')} title="Collected — mark as resolved" text={r.proof_path ? 'The crew sent a photo' : crew ? `${crew} was sent` : 'Use this when you know it is done'} /><Opt first on={choice === 'follow'} pick={() => setPick('follow')} title={r.status === 'assigned' ? 'Send another crew' : 'Schedule a follow-up pickup'} text="Choose a truck and a time" /><Opt first on={choice === 'close'} pick={() => setPick('close')} title="Not a valid report" text="The resident sees your reason" /></div>
           {choice === 'close' && <label className="field">Reason for the resident<span className="box"><textarea value={why} maxLength={300} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. The bins were put out after the truck passed." /></span></label>}
+          {early && <p role="status">You can mark this pickup as resolved when its time slot starts ({slotText(r)}).</p>}
           {choice !== 'follow' && <SwitchLine icon={MessageCircle} title="Notify resident" text={`${first} gets an update in the app${choice === 'resolve' ? ' and can rate the service' : ''}.`} on={tell} set={setTell} />}
-          <div className="foot right"><Btn kind="plain" href="/complaints">Back to reports</Btn><Btn icon={choice === 'follow' ? CalendarPlus : choice === 'close' ? X : Check} busy={busy === 'send'} disabled={choice === 'close' && !why.trim()} onClick={send}>{choice === 'resolve' ? 'Mark as resolved' : choice === 'follow' ? 'Schedule follow-up' : 'Close report'}</Btn></div></>}</section>
+          <div className="foot right"><Btn kind="plain" href="/complaints">Back to reports</Btn><Btn icon={choice === 'follow' ? CalendarPlus : choice === 'close' ? X : Check} busy={busy === 'send'} disabled={early || (choice === 'close' && !why.trim())} onClick={send}>{choice === 'resolve' ? 'Mark as resolved' : choice === 'follow' ? 'Schedule follow-up' : 'Close report'}</Btn></div></>}</section>
     </div></div>
   </>
 }

@@ -14,8 +14,12 @@ import { areaText, Offline } from '../lib/parts'
 
 const over = (r: Complaint) => ['resolved', 'closed'].includes(r.status)
 export default function Reports() {
-  const { x, c } = useApp(), { reports, home } = useResident(), [k, setK] = useState<'all' | 'open' | 'done'>('all'), [how, setHow] = useState(false), [draft, setDraft] = useState(false), all = reports.data
-  useFocusEffect(useCallback(() => { AsyncStorage.getItem('cf.draft').then((v) => setDraft(!!v)) }, []))
+  const { x, c } = useApp(), { reports, home, userId } = useResident(), [k, setK] = useState<'all' | 'open' | 'done'>('all'), [how, setHow] = useState(false), [draft, setDraft] = useState(false), all = reports.data
+  useFocusEffect(useCallback(() => {
+    let active = true
+    AsyncStorage.getItem(`cf.draft.${userId}`).then((v) => { if (active) setDraft(!!v) })
+    return () => { active = false }
+  }, [userId]))
   const list = (all ?? []).filter((r) => k === 'all' || over(r) === (k === 'done')), n = (f: (r: Complaint) => boolean) => all?.filter(f).length ?? 0
   return (
     <Screen tab="reports" strip={<Offline />} head={<View style={{ backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line, paddingLeft: 12, paddingRight: 20, paddingTop: 10, paddingBottom: 14, gap: 4 }}>

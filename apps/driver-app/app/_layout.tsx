@@ -33,13 +33,19 @@ function Inside() {
   if (w) return <Pages signedIn />
   return error ? <Screen><Empty icon={WifiOff} tone="amber" title={t('needSignal')}><Btn title={t('retry')} onPress={reload} /><Btn kind="text" title={t('logout')} onPress={signOut} /></Empty></Screen> : <Wait />
 }
-const OUT = ['login', 'forgot'], IN = ['face', 'verified', 'duty', 'truck', 'waste', 'crew', 'check', 'location', 'map', 'stops', 'stop/[id]', 'note', 'done', 'report', 'delay', 'delayed', 'lost', 'book', 'unit', 'battery', 'checkin', 'handover', 'dropoff', 'finished', 'profile', 'settings', 'password', 'notices', 'extra/[id]', 'demo']
+const OUT = ['login', 'forgot'], IN = ['face', 'verified', 'duty', 'truck', 'waste', 'map', 'stops', 'stop/[id]', 'note', 'done', 'report', 'delay', 'delayed', 'lost', 'book', 'unit', 'battery', 'checkin', 'handover', 'dropoff', 'finished', 'profile', 'settings', 'password', 'notices', 'extra/[id]', 'demo']
 function Pages({ signedIn = false }: { signedIn?: boolean }) {
-  const { c } = useApp()
+  const { c } = useApp(), driver = useDriver()
+  const canPrepare = signedIn && driver?.w?.check?.status === 'passed' && !!driver.w.route && !!driver.w.truck
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'fade' }}>
       <Stack.Screen name="index" />
       <Stack.Protected guard={!signedIn}>{OUT.map((n) => <Stack.Screen key={n} name={n} />)}</Stack.Protected>
+      <Stack.Protected guard={canPrepare}>
+        <Stack.Screen name="crew" />
+        <Stack.Screen name="check" />
+        <Stack.Screen name="location" />
+      </Stack.Protected>
       <Stack.Protected guard={signedIn}>{IN.map((n) => <Stack.Screen key={n} name={n} />)}</Stack.Protected>
     </Stack>
   )

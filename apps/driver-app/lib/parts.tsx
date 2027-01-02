@@ -67,12 +67,13 @@ export const areaOf = (r: { area: string; ward: string } | null | undefined) => 
 /** Shown on the map, stops and report pages before or after the shift. */
 export function OffDuty({ title, text, doneTitle, doneText, tab, children }: { title: string; text: string; doneTitle?: string; doneText?: string; tab: string; children?: ReactNode }) {
   const { x } = useApp(), d = useDriver(), r = d.w!.route
-  const heading = d.finished ? (doneTitle ?? title) : title
-  const body = d.finished ? (doneText ?? x("Today's shift is closed. Review your shift summary from the dashboard.", 'අද වැඩ අවසන්. මුල් පිටුවෙන් අද සාරාංශය බලන්න පුළුවන්.', 'இன்றைய பணி முடிந்தது. முகப்பில் சுருக்கத்தைப் பார்க்கலாம்.')) : text
+  const ended = d.trip?.status === 'completed'
+  const heading = ended ? (doneTitle ?? title) : title
+  const body = ended ? (doneText ?? x("Today's shift is closed. Review your shift summary from the dashboard.", 'අද වැඩ අවසන්. මුල් පිටුවෙන් අද සාරාංශය බලන්න පුළුවන්.', 'இன்றைய பணி முடிந்தது. முகப்பில் சுருக்கத்தைப் பார்க்கலாம்.')) : text
   return (
     <Screen tab={tab} head={<Plain title={heading} sub={r ? `${x('Route', 'මාර්ගය', 'பாதை')} ${r.code} · ${r.area}` : undefined} />} strip={<Strips />}>
       <Card style={{ gap: 10 }}><T s={14}>{body}</T>{children}</Card>
-      {d.finished ? <B kind="line" title={x('View shift summary', 'අද වැඩ සාරාංශය', 'பணிச் சுருக்கம்')} onPress={() => router.push('/finished')} /> : (r && d.w!.slot && <B disabled={d.offline} title={x('Start duty', 'රාජකාරිය අරඹන්න', 'பணியைத் தொடங்கு')} onPress={() => router.push('/crew')} />)}
+      {d.finished ? <B kind="line" title={x('View shift summary', 'අද වැඩ සාරාංශය', 'பணிச் சுருக்கம்')} onPress={() => router.push('/finished')} /> : (r && d.w!.slot && d.w!.check?.status === 'passed' && !d.trip && <B disabled={d.offline} title={x('Start duty', 'රාජකාරිය අරඹන්න', 'பணியைத் தொடங்கு')} onPress={() => router.push('/crew')} />)}
       <B kind="plain" title={x('Back to dashboard', 'මුල් පිටුවට', 'முகப்புக்கு')} onPress={() => router.dismissTo('/')} />
     </Screen>
   )

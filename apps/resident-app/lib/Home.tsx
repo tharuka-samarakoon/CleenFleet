@@ -11,6 +11,7 @@ import { areaText, minsTo, Offline, Tip, useNext, useWhen } from './parts'
 
 export function Home() {
   const { x, c, lang } = useApp(), { home, me, unread, line } = useResident(), h = home.data!, next = useNext(), when = useWhen(), [seen, setSeen] = useState(false)
+  const liveWaste = h.trip_id && ['onway', 'near'].includes(h.state) ? h.truck?.waste : null
   const first = me.data?.full_name.split(' ')[0] ?? '', live = !!h.trip_id && !['collected', 'skipped', 'blocked'].includes(h.state), at = line.find((s) => !s.log)
   const head = (
     <Row style={{ backgroundColor: c.card, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14, borderBottomWidth: 1, borderColor: c.line }}>
@@ -32,11 +33,14 @@ export function Home() {
   return (
     <Screen head={head} strip={<Offline />} tab="home">
       {/* The waste type and the time window come first. */}
-      <Pressable accessibilityRole="button" accessibilityLabel={x('Next collection', 'ඊළඟ එකතුව', 'அடுத்த சேகரிப்பு')} disabled={!next} onPress={() => router.push({ pathname: '/collection', params: { date: next!.date.toISOString() } })} style={{ minHeight: 148, borderRadius: 16, overflow: 'hidden', backgroundColor: '#14532d', padding: 16, gap: 5 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={x('Next collection', 'ඊළඟ එකතුව', 'அடுத்த சேகரிப்பு')} disabled={!next && !liveWaste} onPress={() => liveWaste ? router.push('/track') : router.push({ pathname: '/collection', params: { date: next!.date.toISOString() } })} style={{ minHeight: 148, borderRadius: 16, overflow: 'hidden', backgroundColor: '#14532d', padding: 16, gap: 5 }}>
         <Image source={art.leaves} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" /><View style={[StyleSheet.absoluteFill, { backgroundColor: '#0b3d2033' }]} />
-        <View style={{ alignSelf: 'flex-start', paddingVertical: 2 }}><T f="I7" s={11} color="#fff" style={{ letterSpacing: 0.4 }}>{x('NEXT COLLECTION', 'ඊළඟ එකතුව', 'அடுத்த சேகரிப்பு')}</T></View>
-        {next ? <><T f="M8" s={24} color="#fff">{wasteName(x, next.slot!.waste)}</T><T f="I6" s={14} color="#f0fdf4">{when(next.date)}{when(next.date) !== dayMonth(lang, next.date) ? `, ${dayMonth(lang, next.date)}` : ''} • {spanText(next.slot!.start_time, next.slot!.end_time)}</T></> : <T f="M8" s={22} color="#fff">{x('No pickup days yet', 'තාම දවස් දාලා නෑ', 'நாட்கள் இன்னும் இல்லை')}</T>}
-        {next && <View style={{ alignSelf: 'flex-start', marginTop: 4, flexDirection: 'row', gap: 7, alignItems: 'center', borderRadius: 99, borderWidth: 1, borderColor: '#fff', paddingHorizontal: 14, paddingVertical: 5 }}><T f="I6" s={13} color="#fff">{x('View Details', 'විස්තර', 'விவரங்கள்')}</T><ArrowRight size={15} color="#fff" /></View>}
+        <View style={{ alignSelf: 'flex-start', paddingVertical: 2 }}><T f="I7" s={11} color="#fff" style={{ letterSpacing: 0.4 }}>{liveWaste ? x('COLLECTING NOW', 'දැන් එකතු කරන්නේ', 'இப்போது சேகரிப்பு') : x('NEXT COLLECTION', 'ඊළඟ එකතුව', 'அடுத்த சேகரிப்பு')}</T></View>
+        {liveWaste ? <>
+          <T f="M8" s={24} color="#fff">{wasteName(x, liveWaste)}</T>
+          <T f="I6" s={14} color="#f0fdf4">{x('Today', 'අද', 'இன்று')} · {h.route.code} · {h.stop.name}</T>
+        </> : next ? <><T f="M8" s={24} color="#fff">{wasteName(x, next.slot!.waste)}</T><T f="I6" s={14} color="#f0fdf4">{when(next.date)}{when(next.date) !== dayMonth(lang, next.date) ? `, ${dayMonth(lang, next.date)}` : ''} • {spanText(next.slot!.start_time, next.slot!.end_time)}</T></> : <T f="M8" s={22} color="#fff">{x('No pickup days yet', 'තාම දවස් දාලා නෑ', 'நாட்கள் இன்னும் இல்லை')}</T>}
+        {(next || liveWaste) && <View style={{ alignSelf: 'flex-start', marginTop: 4, flexDirection: 'row', gap: 7, alignItems: 'center', borderRadius: 99, borderWidth: 1, borderColor: '#fff', paddingHorizontal: 14, paddingVertical: 5 }}><T f="I6" s={13} color="#fff">{x('View Details', 'විස්තර', 'விவரங்கள்')}</T><ArrowRight size={15} color="#fff" /></View>}
       </Pressable>
       {live ? <Card pad={0} style={{ overflow: 'hidden' }} label={x('Live tracking', 'සජීවීව බලන්න', 'நேரலை')} onPress={() => router.push(h.state === 'near' && !h.stale ? '/near' : '/track')}>
         <View style={{ height: 124 }} pointerEvents="none"><Map style={{ flex: 1 }} stops={line} truck={h.truck?.lat ? { lat: h.truck.lat, lng: h.truck.lng! } : null} home={h.home} lost={h.stale} /><View style={{ position: 'absolute', top: 12, left: 12, zIndex: 900, borderRadius: 99, backgroundColor: c.card, paddingHorizontal: 11, paddingVertical: 5 }}><T f="I7" s={12}>{x('LIVE TRACKING', 'සජීවීව', 'நேரலை')}</T></View></View>

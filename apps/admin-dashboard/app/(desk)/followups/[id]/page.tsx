@@ -33,16 +33,22 @@ export default function FollowUp() {
   </> }
 
   const crews = fleet.filter((f) => f.driver && f.truck), f = crews.find((c) => c.route_id === crew) ?? crews.find((c) => c.route_id === (r.assigned_route ?? r.route_id)) ?? crews[0]
-  const send = () => act('go', async () => { const s = slots[slot], e = new Date(s.getTime() + 36e5); await done(db.rpc('handle_complaint', { p_id: r.id, p_action: 'assign', p_route: f.route_id, p_note: note.trim() || null, p_start: s.toISOString(), p_end: e.toISOString(), p_proof: proof, p_tell: tell })); await reload(); refresh(); setAgain(false); toast('Follow-up dispatched', `${f.driver} was told in the app`) })
+  const immediate = slot === -1, unavailable = immediate && f?.status !== 'active'
+  const send = () => act('go', async () => {
+    if (!f || unavailable) return
+    const s = immediate ? null : slots[slot], e = s && new Date(s.getTime() + 36e5)
+    await done(db.rpc('handle_complaint', { p_id: r.id, p_action: 'assign', p_route: f.route_id, p_note: note.trim() || null, p_start: s?.toISOString() ?? null, p_end: e?.toISOString() ?? null, p_proof: proof, p_tell: tell })); await reload(); refresh(); setAgain(false); toast('Follow-up dispatched', `${f.driver} was told in the app`) })
   return <>
     <Top over="Follow-ups" title="Schedule follow-up" sub={sub} back="/followups"><Tag tone={tone === 'grey' ? 'blue' : tone}>{tone === 'red' ? left : `Due in ${left.replace(' left', '')}`}</Tag></Top>
     <div className="body"><div className="cols form"><ReportCard r={r} route={route} />
       <section className="card tall"><h3>Follow-up pickup</h3>
         {f ? <><div className="two"><div className="field">Truck<Menu label="Truck" wide={{ icon: Truck, sub: `Route ${f.code} · ${f.ward}` }} items={crews.map((c) => ({ id: c.route_id, name: `${c.truck} · ${c.model}` }))} value={f.route_id} set={setCrew} /></div><div className="field">Driver<Menu label="Driver" wide={{ icon: User, sub: f.status === 'active' ? `On route · ${f.total - f.collected - f.missed} stops left` : 'Not on the road now' }} items={crews.map((c) => ({ id: c.route_id, name: `${c.driver} · ${c.driver_code}` }))} value={f.route_id} set={setCrew} /></div></div>
-          <div className="field">Time slot<div className="slots">{slots.map((s, i) => <button key={i} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}><small>{s.toDateString() === new Date().toDateString() ? 'Today' : s.toDateString() === new Date(Date.now() + 864e5).toDateString() ? 'Tomorrow' : s.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</small><b>{at(s.toISOString())} – {at(new Date(s.getTime() + 36e5).toISOString())}</b></button>)}</div></div>
+          <div className="field">Time slot<div className="slots">
+            {f.status === 'active' && <button style={{ gridColumn: '1 / -1' }} type="button" aria-pressed={immediate} onClick={() => setSlot(-1)}><b>Dispatch now</b><small>Next hour · crew on route</small></button>}
+            {slots.map((s, i) => <button key={i} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}><small>{s.toDateString() === new Date().toDateString() ? 'Today' : s.toDateString() === new Date(Date.now() + 864e5).toDateString() ? 'Tomorrow' : s.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</small><b>{at(s.toISOString())} – {at(new Date(s.getTime() + 36e5).toISOString())}</b></button>)}</div>{unavailable && <small>This crew is off route. Select a time slot.</small>}</div>
           <label className="field">Note for the crew<span className="box"><textarea value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Bins are at the blue gate." /></span></label>
           <SwitchLine icon={MessageCircle} title="Notify resident" text={`${first} sees the time slot in the app.`} on={tell} set={setTell} /><SwitchLine icon={Camera} title="Require photo proof" text="The driver must add a photo before marking it collected." on={proof} set={setProof} />
-          <div className="foot right"><Btn kind="plain" onClick={() => (again ? setAgain(false) : router.back())}>Cancel</Btn><Btn icon={Send} disabled={!canEdit} busy={busy === 'go'} onClick={send}>Dispatch follow-up</Btn></div></>
+          <div className="foot right"><Btn kind="plain" onClick={() => (again ? setAgain(false) : router.back())}>Cancel</Btn><Btn icon={Send} disabled={!canEdit || unavailable} busy={busy === 'go'} onClick={send}>Dispatch follow-up</Btn></div></>
           : <><Nothing icon={Truck} title="No crew is ready" text="Put a truck and a driver on a route first." /><Btn href="/assignments">Open assignments</Btn></>}</section>
     </div></div>
   </>

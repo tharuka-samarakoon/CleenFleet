@@ -26,11 +26,18 @@ The first run builds the apps, so it takes a few minutes. Then open:
 - Driver app: http://localhost:8082
 - Council website: http://localhost:3000
 
-Open `supabase/local/.data/demo.json` locally and use only the `password` field for the seeded users. Never share this file. If upgrading an old demo database, back up your local records before using `npm run db:reset`, which replaces them.
+Open `supabase/local/.data/demo.json` locally and use only the `password` field for the seeded users. Never share this file. Run `npm run demo -- --build` after pulling updates. The local server upgrades existing demo databases in place. Back up your local records before using `npm run db:reset`, which replaces them.
 
 Demo logins are at the top of `supabase/seed.sql`: two council users (an admin and a dispatcher), three drivers (`DR-219` has no route, so use it to try a handover) and three residents. New residents can sign up; the local demo sends no email, so the app shows the code. In the driver app, **Profile → Try a scenario → Demo GPS** moves the truck by itself. It is a made-up position and appears only with the local database.
 
 `npm run db:reset` brings the demo data back (stop the demo first). After changing code, use `npm run demo -- --build`.
+
+### Driver approval and follow-ups
+
+1. Log in as `DR-204`. In a browser choose **Use employee ID and password**, enter the password again, and submit the check-in. If the camera is unavailable, select **Camera isn't working**.
+2. In the council dashboard, open **Driver verification**, check the employee and choose **Approve driver**. Both photo and camera-unavailable check-ins wait for a supervisor. A rejected check-in needs a new submission.
+3. Return to the driver app and open the dashboard. Choose the waste type for an extra shift. Complete the crew and truck checks, then enable Demo GPS and start.
+4. Schedule a follow-up for a future time or use **Dispatch now** for a crew on the road. The driver sees the date and time. Completion opens at the start of the slot. Add proof if requested.
 
 ## 2. Run on real phones
 
@@ -43,7 +50,7 @@ The driver app sends GPS every 15 seconds while the route is running **and the a
 ## 3. Move to a real Supabase project
 
 1. Create a project at supabase.com. Turn on the `postgis` extension in the `extensions` schema.
-2. `npx supabase link --project-ref YOUR-REF`, then `npx supabase db push`. **Do not run `seed.sql`**: it is for the local simulator only.
+2. `npx supabase link --project-ref YOUR-REF`, then `npx supabase db push`. Apply migrations through `20270102000006_pickup_workflow.sql` before deploying the updated clients. **Do not run `seed.sql`**: it is for the local simulator only.
 3. Add your council, then its first admin (SQL editor and Authentication → Users):
 
    ```sql

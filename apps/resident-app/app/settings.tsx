@@ -9,7 +9,7 @@ import { areaText } from '../lib/parts'
 export default function Settings() {
   const { x, c, isDark, setDark } = useApp(), { home, prefs, setPref } = useResident()
   // Copies of old answers, kept for when there is no signal. Settings and drafts stay.
-  const clear = async () => { const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('cf.') && !['cf.lang', 'cf.dark', 'cf.sun', 'cf.prefs', 'cf.draft', 'cf.calendar', 'cf.welcomed'].includes(k)); await AsyncStorage.multiRemove(keys); toast(x('Saved data cleared', 'සුරැකි දත්ත මැකුවා', 'சேமித்த தரவு அழிக்கப்பட்டது')) }
+  const clear = async () => { const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('cf.') && !k.startsWith('cf.draft.') && !['cf.lang', 'cf.dark', 'cf.sun', 'cf.prefs', 'cf.draft', 'cf.calendar', 'cf.welcomed'].includes(k)); await AsyncStorage.multiRemove(keys); toast(x('Saved data cleared', 'සුරැකි දත්ත මැකුවා', 'சேமித்த தரவு அழிக்கப்பட்டது')) }
   const row = (Icon: typeof Moon, label: string, run: () => void, first?: boolean) => <Pressable accessibilityRole="button" onPress={run} style={{ paddingTop: first ? 0 : 12, borderTopWidth: first ? 0 : 1, borderColor: c.line }}><Row><Dot icon={Icon} size={36} bg={c.greenBg} /><T f="I7" style={{ flex: 1 }}>{label}</T><ChevronRight size={17} color={c.muted} /></Row></Pressable>
   return (
     <Screen tab="profile" head={<Head chevron title={x('App Settings', 'සැකසුම්', 'அமைப்புகள்')} sub={areaText(home.data!)} back={() => goBack('/profile')} />}>

@@ -30,13 +30,16 @@ function OffDutyHome() {
   const shut = () => router.setParams({ ready: '' })
   const win = shiftWindow(slot), offWindow = win === 'early' || win === 'late'
   const wasteText = d.waste ? t(d.waste) : !slot ? x('No collection scheduled', 'අද කසළ එකතුවක් නෑ', 'இன்று சேகரிப்பு இல்லை') : '–'
-  const start = () => act('start', async () => { const p = d.plan; await must(db.rpc('start_trip', { p_waste: d.waste, p_crew: p.crew ?? d.w!.crew.map((m) => m.full_name), p_checks: p.checks, p_photo: p.photo })); shut(); await d.reload() })
+  const approved = d.w!.check?.status === 'passed'
+  const start = () => act('start', async () => {
+    if (!approved || !d.waste || d.offline) return
+    const p = d.plan; await must(db.rpc('start_trip', { p_waste: d.waste, p_crew: p.crew ?? d.w!.crew.map((m) => m.full_name), p_checks: p.checks, p_photo: p.photo })); shut(); await d.reload() })
   // The shift has ended but the load is not weighed yet.
   const drop = d.trip?.dropoff_status === 'none'
   const dock = d.finished && !drop ? <B kind="line" after={ArrowRight} title={x('View shift summary', 'අද වැඩ සාරාංශය', 'பணிச் சுருக்கம்')} onPress={() => router.push('/finished')} />
     : drop ? <><B icon={Scale} title={x('Continue to drop-off', 'බර කිරන්න යන්න', 'எடை பதிவுக்குச் செல்')} onPress={() => router.push('/dropoff')} />{d.left > 0 && <B kind="plain" disabled={d.offline} title={x('Continue the route', 'ගමන දිගටම යන්න', 'பாதையைத் தொடர்')} onPress={() => router.setParams({ ready: '1' })} />}</>
       : !slot ? <B kind="plain" disabled={d.offline} title={x('Start extra shift', 'අමතර වැඩ වාරයක් අරඹන්න', 'கூடுதல் பணி தொடங்கு')} onPress={() => setExtraAsk(true)} />
-        : <B after={ArrowRight} disabled={d.offline} title={x('Start shift', 'වැඩ අරඹන්න', 'பணியைத் தொடங்கு')} onPress={() => router.push('/crew')} />
+        : <B after={ArrowRight} disabled={d.offline || !approved} title={x('Start shift', 'වැඩ අරඹන්න', 'பணியைத் தொடங்கு')} onPress={() => router.push('/crew')} />
   return (
     <Screen tab="home" head={<LogoBar />} strip={<Strips />} dock={dock}>
       <Panel>
@@ -56,12 +59,13 @@ function OffDutyHome() {
       <Row><B kind="plain" h={48} s={15} style={{ flex: 1, paddingHorizontal: 6 }} title={x('Duty schedule', 'වැඩ දින', 'பணி அட்டவணை')} onPress={() => router.push('/duty')} /><B kind="plain" h={48} s={15} style={{ flex: 1, paddingHorizontal: 6 }} title={x('Truck details', 'ට්‍රක් විස්තර', 'வண்டி விவரம்')} onPress={() => router.push('/truck')} /></Row>
       <Sheet open={extraAsk} close={() => setExtraAsk(false)} icon={TriangleAlert} tone="amber" title={x('Start extra shift on rest day?', 'නිවාඩු දවසේ අමතර වැඩ අරඹන්නද?', 'ஓய்வு நாளில் கூடுதல் பணியா?')} sub={x('No collection is scheduled today', 'අද කසළ එකතුවක් සැලසුම් කරලා නෑ', 'இன்று சேகரிப்பு திட்டமிடப்படவில்லை')}>
         <Note tone="amber" icon={Clock} text={x('Proceed only if your council supervisor instructed you to run an extra collection today.', 'ඔබේ සභා අධීක්ෂක අද අමතර එකතුවක් කිරීමට දැනුම් දුන්නොත් පමණක් ඉදිරියට යන්න.', 'சபை மேற்பார்வையாளர் அறிவுறுத்தினால் மட்டும் தொடரவும்.')} />
-        <B title={x('Continue to shift setup', 'වැඩ සූදානමට යන්න', 'பணித் தயாரிப்புக்குச் செல்')} onPress={() => { setExtraAsk(false); router.push('/crew') }} /><B kind="plain" title={t('cancel')} onPress={() => setExtraAsk(false)} />
+        <B title={!approved ? x('Verify driver', 'රියදුරු තහවුරු කරන්න', 'ஓட்டுநரைச் சரிபார்') : !d.waste ? x('Choose waste type', 'කසළ වර්ගය තෝරන්න', 'கழிவு வகையைத் தேர்ந்தெடு') : x('Continue to shift setup', 'වැඩ සූදානමට යන්න', 'பணித் தயாரிப்புக்குச் செல்')} onPress={() => { setExtraAsk(false); router.push(!approved ? '/face' : d.waste ? '/crew' : '/waste') }} /><B kind="plain" title={t('cancel')} onPress={() => setExtraAsk(false)} />
       </Sheet>
-      <Sheet open={open} close={shut} icon={Flag} title={x('Ready to start shift?', 'වැඩ අරඹමුද?', 'பணியைத் தொடங்கலாமா?')} sub={`${x('Route', 'මාර්ගය', 'பாதை')} ${route!.code} · ${truck!.code}`}>
+      <Sheet open={open && approved} close={shut} icon={Flag} title={x('Ready to start shift?', 'වැඩ අරඹමුද?', 'பணியைத் தொடங்கலாமா?')} sub={`${x('Route', 'මාර්ගය', 'பாதை')} ${route!.code} · ${truck!.code}`}>
         <View><Line first k={x('Route', 'මාර්ගය', 'பாதை')} v={`${route!.code} · ${route!.area}`} /><Line k={x('Collection stops', 'නැවතුම්', 'நிறுத்தங்கள்')} v={x(`${d.left} stops`, `නැවතුම් ${d.left}`, `${d.left}`)} /><Line k={x('Total distance', 'දුර', 'மொத்த தூரம்')} v={`${d.km.toFixed(1)} km`} /><Line k={x('Waste type', 'කසළ වර්ගය', 'கழிவு வகை')} v={wasteText} /></View>
         {offWindow && slot && <Note tone="amber" icon={Clock} text={x(`Scheduled window is ${spanShort(slot.start_time, slot.end_time)}. This will start as an off-schedule shift.`, `නියමිත වේලාව ${spanShort(slot.start_time, slot.end_time)}. මෙය වේලාවෙන් පිට වැඩ වාරයක් ලෙස ආරම්භ වේ.`, `திட்டமிட்ட நேரம் ${spanShort(slot.start_time, slot.end_time)}. இது நேரத்திற்கு வெளியேயான பணியாகத் தொடங்கும்.`)} />}
-        <B icon={Navigation} title={offWindow ? x('Start off-schedule shift', 'වේලාවෙන් පිට වැඩ අරඹන්න', 'நேரத்திற்கு வெளியே தொடங்கு') : !slot ? x('Start extra shift', 'අමතර වැඩ අරඹන්න', 'கூடுதல் பணி தொடங்கு') : x('Go live & begin route', 'සජීවීව ගමන අරඹන්න', 'நேரலையில் தொடங்கு')} busy={busy === 'start'} onPress={start} /><B kind="plain" title={x('Back', 'ආපසු', 'பின்')} onPress={shut} />
+        {!d.waste && <B kind="line" title={x('Choose waste type', 'කසළ වර්ගය තෝරන්න', 'கழிவு வகையைத் தேர்ந்தெடு')} onPress={() => { shut(); router.push('/waste') }} />}
+        <B disabled={!approved || !d.waste || d.offline} icon={Navigation} title={offWindow ? x('Start off-schedule shift', 'වේලාවෙන් පිට වැඩ අරඹන්න', 'நேரத்திற்கு வெளியே தொடங்கு') : !slot ? x('Start extra shift', 'අමතර වැඩ අරඹන්න', 'கூடுதல் பணி தொடங்கு') : x('Go live & begin route', 'සජීවීව ගමන අරඹන්න', 'நேரலையில் தொடங்கு')} busy={busy === 'start'} onPress={start} /><B kind="plain" title={x('Back', 'ආපසු', 'பின்')} onPress={shut} />
       </Sheet>
     </Screen>
   )

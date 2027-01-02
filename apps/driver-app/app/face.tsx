@@ -1,17 +1,28 @@
 import { must } from '@cleenfleet/shared'
 import { db, getPhoto, Link, Row, Screen, sendPhoto, T, useAct, useApp } from '@cleenfleet/ui'
-import { router, useLocalSearchParams } from 'expo-router'
+import { Redirect, router } from 'expo-router'
 import { Camera, CircleCheck, RotateCcw, ScanFace, ShieldCheck, User } from 'lucide-react-native'
 import { useState } from 'react'
 import { Image, View } from 'react-native'
+import { Verify } from '../lib/Verify'
 import { useDriver } from '../lib/data'
 import { B, Bar, Chip, Tap } from '../lib/parts'
 
 /** A photo of the day. The supervisor compares it with the driver, nothing is matched by a machine. */
 export default function Face() {
-  const { method = 'password' } = useLocalSearchParams<{ method?: string }>(), { x } = useApp(), d = useDriver(), [uri, setUri] = useState<string | null>(null), [busy, act] = useAct()
+  // Keep the successful check in this screen only. A URL cannot supply it.
+  const [method, setMethod] = useState<'password' | 'fingerprint' | null>(null)
+  const { w, trip } = useDriver()
+  if (trip || !w?.route || !w.truck || w.check?.status === 'passed') return <Redirect href="/" />
+  if (w.check?.status === 'waiting') return <Redirect href="/verified" />
+  if (!method) return <Verify verified={setMethod} />
+  return <Photo method={method} />
+}
+
+function Photo({ method }: { method: 'password' | 'fingerprint' }) {
+  const { x } = useApp(), d = useDriver(), [uri, setUri] = useState<string | null>(null), [busy, act] = useAct()
   const shoot = () => act('shoot', async () => { const p = await getPhoto('camera', 800); if (p) setUri(p) })
-  const save = (photo: string | null) => act(photo ? 'save' : 'skip', async () => { await must(db.rpc('check_in', { p_method: method, p_photo: photo ? await sendPhoto(d.userId, photo) : null })); await d.reload(); router.replace('/verified') })
+  const save = (photo: string | null) => act(photo ? 'save' : 'skip', async () => { await must(db.rpc('check_in', { p_method: method, p_photo: photo ? await sendPhoto(d.userId, photo) : null })); await d.reload() })
   const corner = (v: 'top' | 'bottom', h: 'left' | 'right') => <View style={{ position: 'absolute', [v]: 22, [h]: 40, width: 26, height: 26, borderColor: '#fff', [v === 'top' ? 'borderTopWidth' : 'borderBottomWidth']: 3, [h === 'left' ? 'borderLeftWidth' : 'borderRightWidth']: 3 }} />
   return (
     <Screen gap={12} head={<Bar title={x('Facial verification', 'මුහුණ තහවුරු කිරීම', 'முகச் சரிபார்ப்பு')} sub={`${x('Step 2 of 2', 'පියවර 2/2', 'படி 2/2')} · ${d.w!.me.full_name}`} chip={<Chip tone="blue" icon={Camera} text={x('Camera', 'කැමරාව', 'கேமரா')} />} />}

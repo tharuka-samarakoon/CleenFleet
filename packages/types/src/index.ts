@@ -22,7 +22,7 @@ export interface TruckLocation extends Point { trip_id: string; route_id: string
 export interface PickupLog { id: string; trip_id: string; stop_id: string; route_id: string; status: PickupStatus; note: string | null; photo_path: string | null; logged_at: string }
 export interface Complaint {
   id: string; code: string; resident_id: string; council_id: string; route_id: string | null; type: ComplaintType; other: string | null; waste: Waste | null
-  note: string | null; photo_path: string | null; more_photos: string[]; pickup_date: string | null; address: string; lat: number | null; lng: number | null; status: ComplaintStatus; assigned_route: string | null
+  note: string | null; photo_path: string | null; more_photos: string[]; pickup_date: string | null; pickup_stop_id: string | null; address: string; lat: number | null; lng: number | null; status: ComplaintStatus; assigned_route: string | null
   reply: string | null; handled_by: string | null; resolved_by: string | null; crew_truck: string | null; crew_driver: string | null; crew_note: string | null; slot_start: string | null; slot_end: string | null; need_proof: boolean; proof_path: string | null; stars: number | null; tags: string[]; confirmed: boolean | null; created_at: string; due_at: string; assigned_at: string | null; resolved_at: string | null
 }
 export interface Notice { id: string; kind: string; data: Record<string, any>; read_at: string | null; created_at: string }

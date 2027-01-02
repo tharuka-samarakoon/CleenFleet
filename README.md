@@ -16,9 +16,9 @@
 
 The resident app, driver app and council website now run on one database. Start all three with `npm install` and `npm run demo`. [Setup and architecture](docs/SETUP.md) · [Limitations](docs/submission_4/LIMITATIONS.md)
 
-Use the generated password described in the setup guide. For a demo, start a route in the driver app, enable Demo GPS, and follow the truck from the resident app. Use the council dashboard to review reports.
+Use the generated password described in the setup guide. Check in as the driver and approve the pending check-in under **Driver verification** on the council dashboard. Start the route with Demo GPS and follow it in the resident app. Choose **Dispatch now** for an active crew when demonstrating a same-session follow-up. See the [three-screen walkthrough](docs/submission_4/MANUAL_TEST.md).
 
-**Round 4 AI disclosure.** Claude assisted with prototype development. ChatGPT helped prepare the repository, replace fixed local credentials and document setup and limitations.
+**Round 4 AI disclosure.** Claude assisted with prototype development. ChatGPT helped prepare the repository, replace fixed local credentials, fix driver verification and pickup workflows, test the three apps and document setup and limitations.
 
 ## 🎬 Today vs. future
 
@@ -94,18 +94,18 @@ We would test hosting capacity and mobile data usage before deployment. If fundi
 | Live pilot | Proposed, pending approval | [Pilot cost sources](docs/submission_3/evidence/Cost_Sources/) |
 
 <details>
-<summary><strong>Proposed architecture and technology stack</strong></summary>
+<summary><strong>Current prototype architecture and technology stack</strong></summary>
 
 
-The resident and driver interfaces and the council dashboard would share a backend for schedules, route updates and reports. Any simulated truck positions used in demonstrations should be clearly labelled.
+The two phone apps and the council dashboard share schedules, route updates and reports. The local demo runs the same database migrations in PGlite and labels simulated positions as Demo GPS.
 
-| Component | Proposed technology | Purpose |
+| Component | Technology | Purpose |
 | --- | --- | --- |
-| Web interfaces | React and Vite | Build the resident, driver and council views. |
-| Backend | Node.js and Express | Process route updates, schedules and missed pickup reports. |
-| Storage | MySQL | Store routes, stops, assignments and report history. |
-| Maps | Leaflet and OpenStreetMap | Show routes and the latest available truck location. |
-| Live updates | Socket.IO | Deliver changes in route progress and delays. |
+| Resident and driver apps | Expo and React Native | Track collections, record stops and manage reports. |
+| Council website | Next.js | Review drivers, publish schedules and dispatch follow-ups. |
+| Data | PostgreSQL and PostGIS | Store routes and history, check permissions and calculate distances. |
+| Browser maps | Leaflet and OpenStreetMap | Show routes and the latest available truck location. |
+| Live updates | Supabase Realtime with a local simulator | Deliver changes in trip progress, check-ins and reports. |
 
 </details>
 
